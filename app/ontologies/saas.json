@@ -1,0 +1,269 @@
+{
+    "name": "SaaS Metrics",
+    "version": "1.0.0",
+    "description": "SaaS business metrics ontology for subscription analytics",
+    "objects": [
+        {
+            "name": "User",
+            "table": "users",
+            "description": "A registered user on the platform",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "id",
+                    "column": "id",
+                    "type": "string",
+                    "description": "Unique user identifier",
+                    "filterable": true,
+                    "groupable": false
+                },
+                {
+                    "name": "email",
+                    "column": "email",
+                    "type": "string",
+                    "description": "User email address",
+                    "filterable": true,
+                    "groupable": false
+                },
+                {
+                    "name": "plan",
+                    "column": "plan_type",
+                    "type": "string",
+                    "description": "Subscription plan (free, starter, pro, enterprise)",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "status",
+                    "column": "status",
+                    "type": "string",
+                    "description": "Account status (active, churned, trial)",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "signup_date",
+                    "column": "created_at",
+                    "type": "date",
+                    "description": "Account creation date",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "country",
+                    "column": "country",
+                    "type": "string",
+                    "description": "User's country",
+                    "filterable": true,
+                    "groupable": true
+                }
+            ]
+        },
+        {
+            "name": "Subscription",
+            "table": "subscriptions",
+            "description": "A subscription payment record",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "id",
+                    "column": "id",
+                    "type": "string",
+                    "description": "Unique subscription identifier"
+                },
+                {
+                    "name": "mrr",
+                    "column": "monthly_amount",
+                    "type": "number",
+                    "description": "Monthly recurring revenue",
+                    "filterable": true,
+                    "groupable": false
+                },
+                {
+                    "name": "billing_cycle",
+                    "column": "billing_cycle",
+                    "type": "string",
+                    "description": "Billing frequency (monthly, annual)",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "start_date",
+                    "column": "start_date",
+                    "type": "date",
+                    "description": "Subscription start date",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "user_id",
+                    "column": "user_id",
+                    "type": "string",
+                    "description": "Reference to the subscriber"
+                }
+            ]
+        },
+        {
+            "name": "Session",
+            "table": "sessions",
+            "description": "A user login session",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "id",
+                    "column": "id",
+                    "type": "string",
+                    "description": "Unique session identifier"
+                },
+                {
+                    "name": "duration",
+                    "column": "duration_minutes",
+                    "type": "number",
+                    "description": "Session duration in minutes",
+                    "filterable": true,
+                    "groupable": false
+                },
+                {
+                    "name": "date",
+                    "column": "session_date",
+                    "type": "date",
+                    "description": "Session date",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "user_id",
+                    "column": "user_id",
+                    "type": "string",
+                    "description": "Reference to the user"
+                }
+            ]
+        },
+        {
+            "name": "Feature",
+            "table": "feature_usage",
+            "description": "Feature usage tracking",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "feature_name",
+                    "column": "feature_name",
+                    "type": "string",
+                    "description": "Name of the feature used",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "usage_count",
+                    "column": "usage_count",
+                    "type": "number",
+                    "description": "Number of times feature was used"
+                },
+                {
+                    "name": "date",
+                    "column": "usage_date",
+                    "type": "date",
+                    "description": "Usage date",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "user_id",
+                    "column": "user_id",
+                    "type": "string",
+                    "description": "Reference to the user"
+                }
+            ]
+        }
+    ],
+    "metrics": [
+        {
+            "name": "MRR",
+            "description": "Monthly Recurring Revenue from active subscriptions",
+            "object": "Subscription",
+            "sql": "SUM(subscriptions.monthly_amount)",
+            "aggregation": "sum",
+            "format": "currency"
+        },
+        {
+            "name": "ARR",
+            "description": "Annual Recurring Revenue (MRR x 12)",
+            "object": "Subscription",
+            "sql": "SUM(subscriptions.monthly_amount) * 12",
+            "aggregation": "sum",
+            "format": "currency"
+        },
+        {
+            "name": "Active Users",
+            "description": "Number of active users",
+            "object": "User",
+            "sql": "COUNT(DISTINCT users.id)",
+            "aggregation": "count",
+            "filter": "users.status = 'active'",
+            "format": "number"
+        },
+        {
+            "name": "Churn Rate",
+            "description": "Percentage of churned users",
+            "object": "User",
+            "sql": "CAST(SUM(CASE WHEN users.status = 'churned' THEN 1 ELSE 0 END) AS FLOAT) / COUNT(*) * 100",
+            "aggregation": "custom",
+            "format": "percent"
+        },
+        {
+            "name": "ARPU",
+            "description": "Average Revenue Per User",
+            "object": "Subscription",
+            "sql": "AVG(subscriptions.monthly_amount)",
+            "aggregation": "avg",
+            "format": "currency"
+        },
+        {
+            "name": "DAU",
+            "description": "Daily Active Users (sessions today)",
+            "object": "Session",
+            "sql": "COUNT(DISTINCT sessions.user_id)",
+            "aggregation": "count",
+            "format": "number"
+        },
+        {
+            "name": "Avg Session Duration",
+            "description": "Average session length in minutes",
+            "object": "Session",
+            "sql": "AVG(sessions.duration_minutes)",
+            "aggregation": "avg",
+            "format": "number"
+        },
+        {
+            "name": "Feature Adoption",
+            "description": "Total feature usage count",
+            "object": "Feature",
+            "sql": "SUM(feature_usage.usage_count)",
+            "aggregation": "sum",
+            "format": "number"
+        }
+    ],
+    "links": [
+        {
+            "name": "User Subscriptions",
+            "from": "User",
+            "to": "Subscription",
+            "type": "one-to-many",
+            "joinSql": "users.id = subscriptions.user_id"
+        },
+        {
+            "name": "User Sessions",
+            "from": "User",
+            "to": "Session",
+            "type": "one-to-many",
+            "joinSql": "users.id = sessions.user_id"
+        },
+        {
+            "name": "User Features",
+            "from": "User",
+            "to": "Feature",
+            "type": "one-to-many",
+            "joinSql": "users.id = feature_usage.user_id"
+        }
+    ]
+}

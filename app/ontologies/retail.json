@@ -1,0 +1,329 @@
+{
+    "name": "Retail Analytics",
+    "version": "1.0.0",
+    "description": "Retail store analytics ontology for in-store and inventory metrics",
+    "objects": [
+        {
+            "name": "Store",
+            "table": "stores",
+            "description": "A physical retail store location",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "id",
+                    "column": "id",
+                    "type": "string",
+                    "description": "Unique store identifier"
+                },
+                {
+                    "name": "name",
+                    "column": "store_name",
+                    "type": "string",
+                    "description": "Store name",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "region",
+                    "column": "region",
+                    "type": "string",
+                    "description": "Geographic region (North, South, East, West)",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "city",
+                    "column": "city",
+                    "type": "string",
+                    "description": "Store city",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "size",
+                    "column": "store_size_sqft",
+                    "type": "number",
+                    "description": "Store size in square feet"
+                },
+                {
+                    "name": "opened",
+                    "column": "opened_date",
+                    "type": "date",
+                    "description": "Store opening date",
+                    "filterable": true,
+                    "groupable": true
+                }
+            ]
+        },
+        {
+            "name": "Transaction",
+            "table": "transactions",
+            "description": "A point-of-sale transaction",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "id",
+                    "column": "id",
+                    "type": "string",
+                    "description": "Transaction identifier"
+                },
+                {
+                    "name": "amount",
+                    "column": "total_amount",
+                    "type": "number",
+                    "description": "Transaction total",
+                    "filterable": true,
+                    "groupable": false
+                },
+                {
+                    "name": "payment_method",
+                    "column": "payment_method",
+                    "type": "string",
+                    "description": "Payment type (cash, card, mobile)",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "date",
+                    "column": "transaction_date",
+                    "type": "date",
+                    "description": "Transaction date",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "store_id",
+                    "column": "store_id",
+                    "type": "string",
+                    "description": "Reference to store"
+                }
+            ]
+        },
+        {
+            "name": "Inventory",
+            "table": "inventory",
+            "description": "Product inventory levels",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "product_name",
+                    "column": "product_name",
+                    "type": "string",
+                    "description": "Product name",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "category",
+                    "column": "category",
+                    "type": "string",
+                    "description": "Product category",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "quantity",
+                    "column": "quantity_on_hand",
+                    "type": "number",
+                    "description": "Units in stock"
+                },
+                {
+                    "name": "reorder_point",
+                    "column": "reorder_point",
+                    "type": "number",
+                    "description": "Minimum stock level before reorder"
+                },
+                {
+                    "name": "store_id",
+                    "column": "store_id",
+                    "type": "string",
+                    "description": "Reference to store"
+                }
+            ]
+        },
+        {
+            "name": "Employee",
+            "table": "employees",
+            "description": "Store employee",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "id",
+                    "column": "id",
+                    "type": "string",
+                    "description": "Employee identifier"
+                },
+                {
+                    "name": "name",
+                    "column": "full_name",
+                    "type": "string",
+                    "description": "Employee name",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "role",
+                    "column": "role",
+                    "type": "string",
+                    "description": "Job role (cashier, manager, associate)",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "hire_date",
+                    "column": "hire_date",
+                    "type": "date",
+                    "description": "Date hired",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "store_id",
+                    "column": "store_id",
+                    "type": "string",
+                    "description": "Reference to store"
+                }
+            ]
+        },
+        {
+            "name": "FootTraffic",
+            "table": "foot_traffic",
+            "description": "Store visitor counts",
+            "primaryKey": "id",
+            "attributes": [
+                {
+                    "name": "visitor_count",
+                    "column": "visitor_count",
+                    "type": "number",
+                    "description": "Number of visitors"
+                },
+                {
+                    "name": "hour",
+                    "column": "hour_of_day",
+                    "type": "number",
+                    "description": "Hour of day (0-23)",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "date",
+                    "column": "traffic_date",
+                    "type": "date",
+                    "description": "Traffic date",
+                    "filterable": true,
+                    "groupable": true
+                },
+                {
+                    "name": "store_id",
+                    "column": "store_id",
+                    "type": "string",
+                    "description": "Reference to store"
+                }
+            ]
+        }
+    ],
+    "metrics": [
+        {
+            "name": "Total Sales",
+            "description": "Sum of all transaction amounts",
+            "object": "Transaction",
+            "sql": "SUM(transactions.total_amount)",
+            "aggregation": "sum",
+            "format": "currency"
+        },
+        {
+            "name": "Transaction Count",
+            "description": "Number of transactions",
+            "object": "Transaction",
+            "sql": "COUNT(transactions.id)",
+            "aggregation": "count",
+            "format": "number"
+        },
+        {
+            "name": "Average Transaction Value",
+            "description": "Average amount per transaction",
+            "object": "Transaction",
+            "sql": "AVG(transactions.total_amount)",
+            "aggregation": "avg",
+            "format": "currency"
+        },
+        {
+            "name": "Total Inventory",
+            "description": "Total units in stock across all products",
+            "object": "Inventory",
+            "sql": "SUM(inventory.quantity_on_hand)",
+            "aggregation": "sum",
+            "format": "number"
+        },
+        {
+            "name": "Low Stock Items",
+            "description": "Products below reorder point",
+            "object": "Inventory",
+            "sql": "COUNT(CASE WHEN inventory.quantity_on_hand < inventory.reorder_point THEN 1 END)",
+            "aggregation": "count",
+            "format": "number"
+        },
+        {
+            "name": "Total Visitors",
+            "description": "Total foot traffic count",
+            "object": "FootTraffic",
+            "sql": "SUM(foot_traffic.visitor_count)",
+            "aggregation": "sum",
+            "format": "number"
+        },
+        {
+            "name": "Conversion Rate",
+            "description": "Transactions per visitor (requires join)",
+            "object": "Transaction",
+            "sql": "CAST(COUNT(transactions.id) AS FLOAT)",
+            "aggregation": "count",
+            "format": "percent"
+        },
+        {
+            "name": "Employee Count",
+            "description": "Number of employees",
+            "object": "Employee",
+            "sql": "COUNT(DISTINCT employees.id)",
+            "aggregation": "count",
+            "format": "number"
+        },
+        {
+            "name": "Store Count",
+            "description": "Number of stores",
+            "object": "Store",
+            "sql": "COUNT(DISTINCT stores.id)",
+            "aggregation": "count",
+            "format": "number"
+        }
+    ],
+    "links": [
+        {
+            "name": "Store Transactions",
+            "from": "Store",
+            "to": "Transaction",
+            "type": "one-to-many",
+            "joinSql": "stores.id = transactions.store_id"
+        },
+        {
+            "name": "Store Inventory",
+            "from": "Store",
+            "to": "Inventory",
+            "type": "one-to-many",
+            "joinSql": "stores.id = inventory.store_id"
+        },
+        {
+            "name": "Store Employees",
+            "from": "Store",
+            "to": "Employee",
+            "type": "one-to-many",
+            "joinSql": "stores.id = employees.store_id"
+        },
+        {
+            "name": "Store Traffic",
+            "from": "Store",
+            "to": "FootTraffic",
+            "type": "one-to-many",
+            "joinSql": "stores.id = foot_traffic.store_id"
+        }
+    ]
+}

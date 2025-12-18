@@ -1,0 +1,49 @@
+# MetricOS - Docker Compose
+# Full stack deployment: Backend + Frontend
+
+version: '3.8'
+
+services:
+  # Motia Backend
+  backend:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: metricsops-backend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+    volumes:
+      # Persist data (SQLite, connectors)
+      - metricsops-data:/app/data
+      # Persist ontologies created at runtime
+      - ./app/ontologies:/app/ontologies
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+
+  # Next.js Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: metricsops-frontend
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://backend:3000
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  metricsops-data:
+    name: metricsops-data

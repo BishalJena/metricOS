@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  /* User-Defined Pastel Palette
+     Lightest (#FCF9EA) -> Background
+     Darkest (#FFA4A4) -> Accents
+     Mid-Tones (#BADFDB, #FFBDBD) -> Secondary Areas
+  */
+
+  --sidebar-bg: #BADFDB;
+  /* Teal - Secondary estate */
+  --sidebar-hover: #a0ceca;
+  /* Slightly colored hover */
+  --sidebar-active: #FFA4A4;
+  /* Salmon - Active Item */
+
+  --bg-primary: #ffffff;
+  --bg-secondary: #FCF9EA;
+  /* Cream - Overall Theme Background */
+  --bg-input: #ffffff;
+
+  --text-primary: #1f2937;
+  /* Gray 800 - Contrast text for legibility */
+  --text-secondary: #4b5563;
+  /* Gray 600 */
+  --text-muted: #9ca3af;
+
+  --border-color: #e5e7eb;
+
+  --accent: #FFA4A4;
+  /* Salmon - Smallest Estate (Buttons) */
+  --accent-light: #FFBDBD;
+  /* Light Pink - Secondary Highlights */
+
+  /* Helper for text on accent backgrounds */
+  --text-on-accent: #1f2937;
+
+  /* Fonts */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+}
+
+/* Dark Mode Overrides if needed, but defaulting to Light as per TextQL screenshots */
+@media (prefers-color-scheme: dark) {
+  /* keeping light mode as default for the "TextQL look" based on typical screenshots, 
+     but defining dark just in case user toggles system preference and we want to support it later.
+     For now, hardcoding the specific look requested. */
+}
+
+body {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* SQL Syntax Highlighting */
+.sql-keyword {
+  color: #d73a49;
+  font-weight: 600;
+}
+
+.sql-function {
+  color: #6f42c1;
+}
+
+.sql-string {
+  color: #032f62;
+}
+
+.sql-number {
+  color: #005cc5;
+}
+
+.sql-comment {
+  color: #6a737d;
+  font-style: italic;
+}
