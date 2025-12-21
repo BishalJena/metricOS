@@ -1,8 +1,20 @@
 'use client';
 
 import { SharedSidebar } from '@/components/SharedSidebar';
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { sendChatMessage, pollStreamUpdate, StreamUpdate } from '@/lib/api';
+import { ChartRenderer, parseChartConfig } from '@/components/ChartRenderer';
+import dynamic from 'next/dynamic';
+import { useState, useRef, useEffect, useCallback, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { sendChatMessage, pollStreamUpdate, StreamUpdate, getConversation as fetchConversation } from '@/lib/api';
+
+// Dynamic import ReportCard to avoid SSR issues with @react-pdf/renderer
+const ReportCard = dynamic(() => import('@/components/ReportCard'), {
+  ssr: false,
+  loading: () => <div className="p-4 text-sm text-gray-500">Loading report...</div>
+});
+
+// Re-export the type for use
+import type { ReportData } from '@/components/ReportCard';
 
 // --- Types ---
 
@@ -18,7 +30,7 @@ interface Message {
 
 interface ExecutionStep {
   id: string;
-  type: 'code' | 'sql' | 'data' | 'visualization' | 'analysis';
+  type: 'code' | 'sql' | 'data' | 'visualization' | 'analysis' | 'report';
   title: string;
   status: 'running' | 'complete' | 'pending';
   content?: string; // Code or Text
@@ -103,21 +115,103 @@ function mapStreamToSteps(update: StreamUpdate): ExecutionStep[] {
 
   // Visualization step (if chart is available)
   if (update.chart) {
+    // Check if it's a report
+    if (update.chart === 'report') {
+      steps.push({
+        id: 's4',
+        type: 'report',
+        title: 'Executive Summary',
+        status: 'complete',
+        output: update.dataJson // Report data is in dataJson
+      });
+    } else {
+      steps.push({
+        id: 's4',
+        type: 'visualization',
+        title: 'Visualization',
+        status: 'complete',
+        output: update.chart
+      });
+    }
+  }
+
+  return steps;
+}
+
+// --- Helper: Build steps from saved message data ---
+function buildStepsFromMessage(msg: { sqlQuery?: string; dataJson?: string; chart?: string; content: string }): ExecutionStep[] {
+  const steps: ExecutionStep[] = [];
+
+  // Understanding step (analysis)
+  steps.push({
+    id: 'h0',
+    type: 'analysis',
+    title: 'Understanding',
+    status: 'complete',
+    content: 'Query completed'
+  });
+
+  // SQL step
+  if (msg.sqlQuery) {
     steps.push({
-      id: 's4',
+      id: 'h1',
+      type: 'sql',
+      title: 'SQL Query',
+      status: 'complete',
+      content: msg.sqlQuery
+    });
+  }
+
+  // Data step
+  if (msg.dataJson) {
+    steps.push({
+      id: 'h2',
+      type: 'data',
+      title: 'Query Results',
+      status: 'complete',
+      output: msg.dataJson
+    });
+  }
+
+  // Analysis step (summary)
+  if (msg.content) {
+    steps.push({
+      id: 'h3',
+      type: 'analysis',
+      title: 'Analysis',
+      status: 'complete',
+      content: msg.content
+    });
+  }
+
+  // Visualization step
+  if (msg.chart) {
+    steps.push({
+      id: 'h4',
       type: 'visualization',
       title: 'Visualization',
       status: 'complete',
-      output: update.chart
+      output: msg.chart
     });
   }
 
   return steps;
 }
 
-// --- Main Component ---
+// --- Main Component Wrapper (for Suspense boundary) ---
 
 export default function Home() {
+  return (
+    <Suspense fallback={<div className="flex h-screen items-center justify-center">Loading...</div>}>
+      <HomeContent />
+    </Suspense>
+  );
+}
+
+// --- Home Content (uses useSearchParams) ---
+
+function HomeContent() {
+  const searchParams = useSearchParams();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -125,8 +219,73 @@ export default function Home() {
   const [inputValue, setInputValue] = useState('');
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Database selector state
+  const [availableConnectors, setAvailableConnectors] = useState<{ id: string; name: string }[]>([]);
+  const [selectedOntology, setSelectedOntology] = useState<string>('');
+
   const activeConversation = conversations.find(c => c.id === activeId);
   const messages = activeConversation?.messages || [];
+
+  // Determine if selector should be locked (has messages in current conversation)
+  const isSelectorLocked = messages.length > 0;
+
+  // Fetch available connectors on mount
+  useEffect(() => {
+    async function fetchConnectors() {
+      try {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/connectors`);
+        if (response.ok) {
+          const data = await response.json();
+          setAvailableConnectors(data.connectors || []);
+          // Auto-select first connector if available
+          if (data.connectors?.length > 0 && !selectedOntology) {
+            setSelectedOntology(data.connectors[0].id);
+          }
+        }
+      } catch (e) {
+        console.error('Failed to fetch connectors:', e);
+      }
+    }
+    fetchConnectors();
+  }, [selectedOntology]);
+
+  // Load conversation from URL param
+  useEffect(() => {
+    const chatId = searchParams.get('chat');
+    if (chatId && chatId !== activeId) {
+      // Check if we already have this conversation loaded
+      const existing = conversations.find(c => c.id === chatId);
+      if (existing) {
+        setActiveId(chatId);
+      } else {
+        // Fetch from API
+        fetchConversation(chatId).then(data => {
+          if (data) {
+            // Transform API messages to UI format
+            const uiMessages: Message[] = data.messages.map(msg => ({
+              id: msg.id,
+              role: msg.role as 'user' | 'assistant',
+              content: msg.content,
+              timestamp: msg.createdAt || new Date().toISOString(),
+              status: 'complete' as const,
+              steps: msg.role === 'assistant' ? buildStepsFromMessage(msg) : undefined,
+            }));
+
+            setConversations(prev => {
+              // Don't add duplicate
+              if (prev.find(c => c.id === chatId)) return prev;
+              return [{
+                id: chatId,
+                title: data.conversation.title,
+                messages: uiMessages,
+              }, ...prev];
+            });
+            setActiveId(chatId);
+          }
+        });
+      }
+    }
+  }, [searchParams, activeId, conversations]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -234,10 +393,11 @@ export default function Home() {
     setIsLoading(true);
 
     try {
-      // Call real API
+      // Call real API with selected ontology
       const response = await sendChatMessage({
         message: content,
-        conversationId: chatId
+        conversationId: chatId,
+        ontology: selectedOntology || undefined
       });
 
       // Start polling for updates
@@ -320,7 +480,7 @@ export default function Home() {
 
               {/* Status Header */}
               <div className="px-4 py-2 border-b border-gray-100 bg-gray-50/50 rounded-t-xl">
-                <span className="text-xs text-gray-500 font-medium">{isLoading ? 'Ana is analyzing...' : 'Ana is waiting for your input'}</span>
+                <span className="text-xs text-gray-500 font-medium">{isLoading ? 'Assistant is analyzing...' : 'Assistant is waiting for your input'}</span>
               </div>
 
               {/* Text Input */}
@@ -329,7 +489,7 @@ export default function Home() {
                 onChange={e => setInputValue(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && !e.shiftKey && handleSend(inputValue)}
                 disabled={isLoading}
-                placeholder="Message Ana..."
+                placeholder="Message Assistant..."
                 className="w-full py-4 px-4 text-gray-900 placeholder:text-gray-400 bg-transparent outline-none text-[15px] resize-none min-h-[60px]"
                 rows={2}
               />
@@ -371,15 +531,29 @@ export default function Home() {
                     }
                   />
 
-                  {/* Reports Button */}
+                  {/* Database Selector - locks after first message */}
                   <div className="relative group/tooltip">
-                    <button className="h-9 px-3 flex items-center gap-2 rounded-lg border border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100 transition-colors text-sm font-medium">
-                      <Icons.FileText /> Reports
-                    </button>
-                    {/* Tooltip */}
-                    <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-1.5 bg-white border border-gray-200 shadow-lg text-gray-700 text-xs rounded-lg whitespace-nowrap opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none">
-                      Enable report mode
-                    </div>
+                    <select
+                      value={selectedOntology}
+                      onChange={(e) => setSelectedOntology(e.target.value)}
+                      disabled={isSelectorLocked}
+                      className={`h-9 px-3 pr-8 flex items-center gap-2 rounded-lg border text-sm font-medium appearance-none bg-no-repeat bg-right cursor-pointer ${isSelectorLocked
+                        ? 'border-gray-100 text-gray-400 bg-gray-50 cursor-not-allowed'
+                        : 'border-gray-200 text-gray-600 bg-gray-50 hover:bg-gray-100'
+                        }`}
+                      style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundPosition: 'right 8px center' }}
+                    >
+                      <option value="">Select Database</option>
+                      {availableConnectors.map(c => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                    {/* Lock indicator */}
+                    {isSelectorLocked && (
+                      <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-1.5 bg-white border border-gray-200 shadow-lg text-gray-700 text-xs rounded-lg whitespace-nowrap opacity-0 group-hover/tooltip:opacity-100 transition-opacity pointer-events-none">
+                        🔒 Database locked for this conversation
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -396,7 +570,7 @@ export default function Home() {
 
             {/* Disclaimer */}
             <div className="text-right mt-2 flex justify-end">
-              <span className="text-[10px] text-gray-400">Ana can make mistakes. Please double-check responses.</span>
+              <span className="text-[10px] text-gray-400">Assistant can make mistakes. Please double-check responses.</span>
             </div>
 
           </div>
@@ -484,10 +658,30 @@ function WelcomeScreen({ onSend }: { onSend: (msg: string) => void }) {
   );
 }
 
-// --- Thread Style Message Component ---
+// --- Thread Style Message Component with Collapsible Steps ---
 
 function ThreadMessage({ message }: { message: Message }) {
   const isUser = message.role === 'user';
+  const [collapsedSteps, setCollapsedSteps] = useState<Record<string, boolean>>({});
+  const [tablePage, setTablePage] = useState(0);
+  const rowsPerPage = 10;
+
+  // Helper to get current collapsed state for a step
+  const getStepCollapsed = (step: { id: string; title: string }) => {
+    if (collapsedSteps[step.id] !== undefined) {
+      return collapsedSteps[step.id];
+    }
+    // Default: collapse all except Analysis and Visualization
+    return step.title !== 'Analysis' && step.title !== 'Visualization';
+  };
+
+  const toggleStep = (step: { id: string; title: string }) => {
+    const currentState = getStepCollapsed(step);
+    setCollapsedSteps(prev => ({
+      ...prev,
+      [step.id]: !currentState
+    }));
+  };
 
   return (
     <div className="flex gap-4 group">
@@ -508,7 +702,7 @@ function ThreadMessage({ message }: { message: Message }) {
       <div className="flex-1 min-w-0 space-y-2">
         {/* Header */}
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-sm text-gray-900">{isUser ? 'Bishalspace' : 'Ana'}</span>
+          <span className="font-semibold text-sm text-gray-900">{isUser ? 'Bishalspace' : 'Assistant'}</span>
           {!isUser && (
             <span className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-medium border border-blue-100">AI</span>
           )}
@@ -520,7 +714,7 @@ function ThreadMessage({ message }: { message: Message }) {
             {message.content}
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-3">
             {/* Intro Text */}
             {message.content && (
               <div className="text-gray-800 text-[15px] leading-relaxed max-w-3xl">
@@ -528,70 +722,179 @@ function ThreadMessage({ message }: { message: Message }) {
               </div>
             )}
 
-            {/* Execution Steps */}
-            {message.steps?.map((step) => (
-              <div key={step.id} className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm max-w-4xl transition-all">
-                {/* Step Header */}
-                <div className="px-4 py-2 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    {step.status === 'running' ? (
-                      <div className="w-3 h-3 border-2 border-[#FFA4A4] border-t-transparent rounded-full animate-spin" />
-                    ) : step.status === 'complete' ? (
-                      <Icons.Check />
-                    ) : (
-                      <div className="w-3 h-3 rounded-full bg-gray-300" />
-                    )}
-                    <span className="text-xs font-semibold uppercase tracking-wider text-gray-600">{step.title}</span>
-                  </div>
-                  <div className="flex gap-2">
-                    <button className="text-[10px] uppercase font-medium text-gray-400 hover:text-gray-600">Code</button>
-                    <button className="text-[10px] uppercase font-medium text-gray-400 hover:text-gray-600">Output</button>
-                  </div>
-                </div>
+            {/* Execution Steps with Collapse */}
+            {message.steps?.map((step) => {
+              const isCollapsed = getStepCollapsed(step);
 
-                {/* Step Content */}
-                <div className="p-0">
-                  {step.type === 'code' || step.type === 'sql' ? (
-                    <div className="bg-[#fbfcff] p-4 font-mono text-xs text-gray-800 overflow-x-auto border-t border-dashed border-gray-100">
-                      <pre>{step.content}</pre>
+              return (
+                <div key={step.id} className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm max-w-4xl transition-all">
+                  {/* Step Header - Clickable to collapse */}
+                  <div
+                    className="px-4 py-2 bg-gray-50/80 border-b border-gray-200 flex items-center justify-between cursor-pointer hover:bg-gray-100/80 transition-colors"
+                    onClick={() => toggleStep(step)}
+                  >
+                    <div className="flex items-center gap-2">
+                      {/* Collapse Arrow */}
+                      <span className={`text-gray-400 transition-transform duration-200 ${isCollapsed ? '' : 'rotate-90'}`}>
+                        ▶
+                      </span>
+                      {step.status === 'running' ? (
+                        <div className="w-3 h-3 border-2 border-[#FFA4A4] border-t-transparent rounded-full animate-spin" />
+                      ) : step.status === 'complete' ? (
+                        <Icons.Check />
+                      ) : (
+                        <div className="w-3 h-3 rounded-full bg-gray-300" />
+                      )}
+                      <span className="text-xs font-semibold uppercase tracking-wider text-gray-600">{step.title}</span>
                     </div>
-                  ) : null}
-
-                  {step.type === 'data' && step.output ? (
-                    <div className="p-4 font-mono text-xs text-gray-600 whitespace-pre-wrap bg-white">
-                      {step.output}
+                    <div className="flex gap-2">
+                      <button className="text-[10px] uppercase font-medium text-gray-400 hover:text-gray-600" onClick={e => e.stopPropagation()}>Code</button>
+                      <button className="text-[10px] uppercase font-medium text-gray-400 hover:text-gray-600" onClick={e => e.stopPropagation()}>Output</button>
                     </div>
-                  ) : null}
+                  </div>
 
-                  {step.type === 'visualization' && step.output ? (
-                    <div className="p-4 flex flex-col items-center bg-white">
-                      {/* Mock Heatmap */}
-                      <div className="w-full h-64 bg-gradient-to-br from-yellow-100 via-orange-100 to-red-100 rounded border border-gray-100 flex items-center justify-center relative overflow-hidden">
-                        <div className="absolute inset-0 flex flex-wrap content-start">
-                          {Array.from({ length: 40 }).map((_, i) => (
-                            <div key={i} className="w-[10%] h-[20%] border-[0.5px] border-white/50" style={{ backgroundColor: `rgba(255, 100, 0, ${Math.random() * 0.8 + 0.1})` }}></div>
-                          ))}
+                  {/* Step Content - Collapsible */}
+                  {!isCollapsed && (
+                    <div className="p-0">
+                      {step.type === 'code' || step.type === 'sql' ? (
+                        <div className="bg-[#fbfcff] p-4 font-mono text-xs text-gray-800 overflow-x-auto border-t border-dashed border-gray-100">
+                          <pre>{step.content}</pre>
                         </div>
-                        <button className="absolute bottom-2 right-2 px-2 py-1 bg-white/90 shadow text-[10px] rounded border border-gray-200 flex items-center gap-1 hover:bg-white">
-                          <Icons.Image /> Open
-                        </button>
-                      </div>
-                      <p className="mt-2 text-xs text-center text-gray-400 italic">Generated using Python matplotlib</p>
-                    </div>
-                  ) : null}
+                      ) : null}
 
-                  {step.type === 'analysis' && step.content ? (
-                    <div className="p-5 text-sm text-gray-800 leading-relaxed space-y-2 bg-white">
-                      {step.content.split('\n').map((line, i) => {
-                        if (line.startsWith('###')) return <h3 key={i} className="text-base font-bold text-gray-900 mt-4 mb-2">{line.replace('###', '')}</h3>
-                        if (line.startsWith('**')) return <strong key={i} className="block mt-2">{line.replace(/\*\*/g, '')}</strong>
-                        return <p key={i}>{line}</p>
-                      })}
+                      {step.type === 'data' && step.output ? (
+                        <div className="p-4 font-mono text-xs text-gray-600 whitespace-pre-wrap bg-white max-h-60 overflow-y-auto">
+                          {step.output}
+                        </div>
+                      ) : null}
+
+                      {step.type === 'visualization' && step.output ? (
+                        <div className="p-4 bg-white">
+                          {(() => {
+                            // Check if it's a base64 PNG from matplotlib
+                            if (step.output.startsWith('data:image/png;base64,')) {
+                              return (
+                                <div className="flex flex-col items-center">
+                                  <img
+                                    src={step.output}
+                                    alt="Chart visualization"
+                                    className="max-w-full rounded-lg shadow-sm border border-gray-100"
+                                  />
+                                  <p className="mt-2 text-xs text-gray-400 italic">Generated with Python matplotlib</p>
+                                </div>
+                              );
+                            }
+
+                            // Otherwise, try to parse as Recharts JSON config
+                            const chartConfig = parseChartConfig(step.output);
+                            if (chartConfig) {
+                              // Find the data from the previous data step
+                              const dataStep = message.steps?.find((s: ExecutionStep) => s.type === 'data');
+                              let chartData: Record<string, unknown>[] = [];
+                              if (dataStep?.output) {
+                                try {
+                                  const parsed = JSON.parse(dataStep.output);
+                                  chartData = Array.isArray(parsed) ? parsed : [];
+                                } catch { chartData = []; }
+                              }
+
+                              // Paginated table
+                              const totalRows = chartData.length;
+                              const totalPages = Math.ceil(totalRows / rowsPerPage);
+                              const startIdx = tablePage * rowsPerPage;
+                              const paginatedData = chartData.slice(startIdx, startIdx + rowsPerPage);
+                              const columns = chartData[0] ? Object.keys(chartData[0]) : [];
+
+                              return (
+                                <div className="space-y-3">
+                                  {/* Chart */}
+                                  <ChartRenderer config={chartConfig} data={chartData} />
+
+                                  {/* Paginated Table */}
+                                  {totalRows > 0 && (
+                                    <div className="border border-gray-100 rounded-lg overflow-hidden">
+                                      <table className="w-full text-sm">
+                                        <thead className="bg-gray-50">
+                                          <tr>
+                                            {columns.map(col => (
+                                              <th key={col} className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">{col}</th>
+                                            ))}
+                                          </tr>
+                                        </thead>
+                                        <tbody>
+                                          {paginatedData.map((row, idx) => (
+                                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/50'}>
+                                              {columns.map(col => (
+                                                <td key={col} className="px-4 py-2 text-gray-700">{String(row[col] ?? '')}</td>
+                                              ))}
+                                            </tr>
+                                          ))}
+                                        </tbody>
+                                      </table>
+
+                                      {/* Pagination Controls */}
+                                      <div className="px-4 py-2 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-xs">
+                                        <span className="text-gray-500">
+                                          Showing {startIdx + 1}-{Math.min(startIdx + rowsPerPage, totalRows)} of {totalRows} rows
+                                        </span>
+                                        <div className="flex gap-2">
+                                          <button
+                                            onClick={() => setTablePage(p => Math.max(0, p - 1))}
+                                            disabled={tablePage === 0}
+                                            className="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                                          >
+                                            ← Prev
+                                          </button>
+                                          <span className="px-2 py-1 text-gray-500">
+                                            Page {tablePage + 1} of {totalPages}
+                                          </span>
+                                          <button
+                                            onClick={() => setTablePage(p => Math.min(totalPages - 1, p + 1))}
+                                            disabled={tablePage >= totalPages - 1}
+                                            className="px-3 py-1 rounded border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                                          >
+                                            Next →
+                                          </button>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            }
+
+                            return <p className="text-gray-500 italic">Chart configuration unavailable</p>;
+                          })()}
+                        </div>
+                      ) : null}
+
+                      {step.type === 'analysis' && step.content ? (
+                        <div className="p-5 text-sm text-gray-800 leading-relaxed space-y-2 bg-white">
+                          {step.content.split('\n').map((line, i) => {
+                            if (line.startsWith('###')) return <h3 key={i} className="text-base font-bold text-gray-900 mt-4 mb-2">{line.replace('###', '')}</h3>
+                            if (line.startsWith('**')) return <strong key={i} className="block mt-2">{line.replace(/\*\*/g, '')}</strong>
+                            return <p key={i}>{line}</p>
+                          })}
+                        </div>
+                      ) : null}
+
+                      {step.type === 'report' && step.output ? (
+                        <div className="p-4 bg-white">
+                          {(() => {
+                            try {
+                              const reportData: ReportData = JSON.parse(step.output);
+                              return <ReportCard data={reportData} />;
+                            } catch {
+                              return <p className="text-gray-500 italic">Failed to load report data</p>;
+                            }
+                          })()}
+                        </div>
+                      ) : null}
                     </div>
-                  ) : null}
+                  )}
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

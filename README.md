@@ -53,9 +53,11 @@ No SQL. No waiting. No complexity.
 | 🗣️ **Natural Language Queries** | Ask questions like you'd ask a colleague |
 | 🧠 **Auto Ontology Generation** | Learns your schema, maps to business concepts |
 | 💬 **Conversation Memory** | Context-aware follow-ups: "Break that down by month" |
-| 🔌 **Multi-Source Connectors** | Supabase, PostgreSQL, CSV files |
-| ⚡ **Real-Time Streaming** | Watch query progress live |
-| 💾 **Persistent Chat History** | SQLite-backed conversations |
+| 🔌 **Multi-Source Connectors** | Supabase, PostgreSQL, CSV files - with individual field configuration |
+| ⚡ **Real-Time Streaming** | Watch query progress live with collapsible execution steps |
+| 💾 **Persistent Chat History** | SQLite-backed conversations with full history loading |
+| 📊 **Paginated Results** | Browse large datasets with prev/next navigation (10 rows per page) |
+| 📈 **Auto Visualizations** | Intelligent chart suggestions with Recharts rendering |
 
 ---
 
@@ -199,7 +201,30 @@ cp .env.example .env.local
 npm install && npm run dev
 ```
 
-Open **http://localhost:3001** 🚀
+Open **http://localhost:3000** 🚀
+
+### Connect Your Database
+
+#### Supabase (Recommended)
+
+1. Go to **Connectors** page → Click **Supabase**
+2. In Supabase Dashboard: **Settings → Database → Session Pooler**
+3. Fill in the form:
+   - **Connector Name**: My Database
+   - **Host URL**: `aws-0-us-east-1.pooler.supabase.com`
+   - **Port**: `5432`
+   - **User**: `postgres.xxxx` (from Session Pooler)
+   - **Password**: Your database password
+   - **Database**: `postgres`
+4. Click **Connect** ✓
+
+> 💡 **Tip**: Use Session Pooler for IPv4 compatibility. The form handles special characters in passwords automatically.
+
+#### CSV Upload
+
+1. Go to **Connectors** → Click **CSV**
+2. Upload your file
+3. Start querying immediately!
 
 ---
 

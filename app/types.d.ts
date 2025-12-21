@@ -12,20 +12,24 @@ declare module 'motia' {
   }
 
   interface Handlers {
+    'GenerateReport': EventHandler<never, never>
     'ExtractIntent': EventHandler<never, { topic: 'intent.extracted'; data: never }>
     'ExecuteQuery': EventHandler<never, { topic: 'query.complete'; data: never }>
     'CompileSQL': EventHandler<never, { topic: 'sql.generated'; data: never }>
-    'BuildResponse': EventHandler<never, never>
+    'BuildResponse': EventHandler<never, { topic: 'chart.generate'; data: never }>
     'UploadCSV': ApiRouteHandler<{ name: string; csvContent: string; replace: boolean }, unknown, never>
     'UpdateConnector': ApiRouteHandler<{ connectorId: string; name?: string; connectionString?: string; schema?: string }, unknown, never>
     'GetStreamStatus': ApiRouteHandler<{ chatId: string; traceId: string }, unknown, never>
     'ListConversations': ApiRouteHandler<Record<string, unknown>, unknown, never>
     'GetOntology': ApiRouteHandler<Record<string, unknown>, unknown, never>
+    'GetConversation': ApiRouteHandler<Record<string, unknown>, unknown, never>
     'DuplicateConnector': ApiRouteHandler<{ connectorId: string; newName?: string }, unknown, never>
+    'DeleteConversation': ApiRouteHandler<Record<string, unknown>, unknown, never>
     'DeleteConnector': ApiRouteHandler<{ connectorId: string }, unknown, never>
     'GetConnectors': ApiRouteHandler<Record<string, unknown>, unknown, never>
-    'ConnectSupabase': ApiRouteHandler<{ name: string; connectionString: string; schema: string }, unknown, never>
+    'ConnectSupabase': ApiRouteHandler<{ name: string; mode: 'fields' | 'string'; host?: string; port: number; user: string; password?: string; database: string; connectionString?: string; schema: string; usePooler: boolean }, unknown, never>
     'Chat': ApiRouteHandler<{ message: string; conversationId?: string; ontology?: string }, unknown, { topic: 'chat.start'; data: never }>
+    'GenerateChart': EventHandler<never, never>
   }
     
 }

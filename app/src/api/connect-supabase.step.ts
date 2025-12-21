@@ -7,13 +7,24 @@ import pg from 'pg';
 import { writeFileSync, readFileSync, existsSync, mkdirSync } from 'fs';
 import { join } from 'path';
 
+// Support both connection string AND individual fields for flexibility
 const connectSchema = z.object({
     /** Display name for this connector */
     name: z.string().min(1),
-    /** Supabase/PostgreSQL connection string */
-    connectionString: z.string().min(1),
+    /** Connection mode: 'fields' for individual fields, 'string' for connection string */
+    mode: z.enum(['fields', 'string']).default('fields'),
+    /** Individual connection fields (preferred - works with IPv4 and special characters) */
+    host: z.string().optional(),
+    port: z.number().default(5432),
+    user: z.string().default('postgres'),
+    password: z.string().optional(),
+    database: z.string().default('postgres'),
+    /** Legacy: Supabase/PostgreSQL connection string */
+    connectionString: z.string().optional(),
     /** Optional: specific schema to use (default: public) */
     schema: z.string().default('public'),
+    /** Use Session Pooler (recommended for IPv4 networks) */
+    usePooler: z.boolean().default(true),
 });
 
 export const config: ApiRouteConfig = {
@@ -33,43 +44,88 @@ interface TableInfo {
 }
 
 export const handler: Handlers['ConnectSupabase'] = async (req, { logger }) => {
-    const { name, connectionString, schema } = req.body;
+    const { name, mode, host, port, user, password, database, connectionString, schema, usePooler } = req.body;
 
     // Sanitize connector ID
     const connectorId = name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_');
 
-    logger.info('Supabase connection attempt', { connectorId, schema });
+    logger.info('Supabase connection attempt', { connectorId, schema, mode });
 
-    // Parse connection string manually for better compatibility with special characters
+    // Build client config based on mode
     let clientConfig: pg.ClientConfig;
-    try {
-        // Use regex to parse connection string (handles special chars in password)
-        // Format: postgresql://user:password@host:port/database
-        const regex = /^postgres(?:ql)?:\/\/([^:]+):(.+)@([^:\/]+):?(\d+)?\/(.+)$/;
-        const match = connectionString.match(regex);
 
-        if (!match) {
-            throw new Error('Connection string does not match expected format');
+    if (mode === 'fields' || (host && password)) {
+        // Use individual fields (preferred)
+        if (!host || !password) {
+            return {
+                status: 400,
+                body: {
+                    error: 'Missing required fields',
+                    hint: 'Please provide host URL and password'
+                }
+            };
         }
 
-        const [, user, password, host, port, database] = match;
-
         clientConfig = {
-            host,
-            port: port ? parseInt(port) : 5432,
+            host: host,
+            port: port || 5432,
             database: database || 'postgres',
             user: user || 'postgres',
-            password: password, // Don't decode - use as-is
-            ssl: { rejectUnauthorized: false }, // Required for Supabase
+            password: password,
+            ssl: { rejectUnauthorized: false },
         };
-        logger.info('Parsed connection config', { host: clientConfig.host, database: clientConfig.database, user: clientConfig.user });
-    } catch (parseError) {
-        logger.error('Failed to parse connection string', { error: String(parseError) });
+
+        logger.info('Using individual fields config', {
+            host: clientConfig.host,
+            database: clientConfig.database,
+            user: clientConfig.user
+        });
+    } else if (connectionString) {
+        // Parse connection string (legacy support)
+        try {
+            let urlToParse = connectionString;
+            const protocolEnd = connectionString.indexOf('://') + 3;
+            const atSymbol = connectionString.lastIndexOf('@');
+            const colonAfterUser = connectionString.indexOf(':', protocolEnd);
+
+            if (protocolEnd > 2 && atSymbol > protocolEnd && colonAfterUser > protocolEnd && colonAfterUser < atSymbol) {
+                const pwd = connectionString.substring(colonAfterUser + 1, atSymbol);
+                const encodedPassword = encodeURIComponent(pwd);
+                urlToParse = connectionString.substring(0, colonAfterUser + 1) + encodedPassword + connectionString.substring(atSymbol);
+            }
+
+            const url = new URL(urlToParse);
+
+            clientConfig = {
+                host: url.hostname,
+                port: url.port ? parseInt(url.port) : 5432,
+                database: url.pathname.slice(1) || 'postgres',
+                user: url.username || 'postgres',
+                password: decodeURIComponent(url.password),
+                ssl: { rejectUnauthorized: false },
+            };
+
+            logger.info('Parsed connection string', {
+                host: clientConfig.host,
+                database: clientConfig.database,
+                user: clientConfig.user
+            });
+        } catch (parseError) {
+            logger.error('Failed to parse connection string', { error: String(parseError) });
+            return {
+                status: 400,
+                body: {
+                    error: 'Invalid connection string format',
+                    hint: 'Use individual fields instead for better compatibility'
+                }
+            };
+        }
+    } else {
         return {
             status: 400,
             body: {
-                error: 'Invalid connection string format',
-                hint: 'Expected format: postgresql://user:password@host:port/database'
+                error: 'Missing connection details',
+                hint: 'Please provide host URL and password, or a connection string'
             }
         };
     }
@@ -147,7 +203,14 @@ export const handler: Handlers['ConnectSupabase'] = async (req, { logger }) => {
             id: `supabase_${connectorId}`,
             name,
             type: 'supabase',
-            connectionString, // In production: encrypt this!
+            // Save connection details for query execution
+            connection: {
+                host: clientConfig.host,
+                port: clientConfig.port,
+                database: clientConfig.database,
+                user: clientConfig.user,
+                password: clientConfig.password,
+            },
             schema,
             tables: tables.map(t => t.name),
             createdAt: new Date().toISOString(),
@@ -236,8 +299,11 @@ function generateOntologyFromTables(connectorId: string, tables: TableInfo[], sc
         };
     });
 
-    // Generate basic metrics for numeric columns
+    // Generate metrics for ALL numeric columns (not just first 2)
     const metrics: { name: string; description: string; object: string; sql: string; aggregation: string; format: string }[] = [];
+
+    // Track added metrics to avoid duplicates
+    const addedMetrics = new Set<string>();
 
     for (const table of tables) {
         const objectName = table.name
@@ -255,23 +321,102 @@ function generateOntologyFromTables(connectorId: string, tables: TableInfo[], sc
             aggregation: 'count',
             format: 'number',
         });
+        addedMetrics.add(`${objectName} Count`);
 
-        // Add metrics for numeric columns
+        // Add metrics for ALL numeric columns (expanded from just 2)
         const numericCols = table.columns.filter(c => c.type === 'number' && c.name !== 'id');
-        for (const col of numericCols.slice(0, 2)) {
-            metrics.push({
-                name: `Total ${col.name}`,
-                description: `Sum of ${col.name}`,
-                object: objectName,
-                sql: `SUM("${schema}"."${table.name}"."${col.name}")`,
-                aggregation: 'sum',
-                format: 'number',
-            });
+
+        for (const col of numericCols) {
+            // Skip foreign key columns (ending with _id)
+            if (col.name.endsWith('_id')) continue;
+
+            // Determine format based on column name
+            let format = 'number';
+            if (col.name.includes('price') || col.name.includes('revenue') || col.name.includes('cost') ||
+                col.name.includes('amount') || col.name.includes('subtotal') || col.name.includes('total') ||
+                col.name.includes('budget') || col.name.includes('spend')) {
+                format = 'currency';
+            } else if (col.name.includes('rate') || col.name.includes('percent') || col.name.includes('margin')) {
+                format = 'percentage';
+            }
+
+            // Create meaningful metric name
+            const colWords = col.name.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+
+            // Add SUM metric for monetary/cumulative columns
+            const sumMetricName = `Total ${colWords}`;
+            if (!addedMetrics.has(sumMetricName)) {
+                metrics.push({
+                    name: sumMetricName,
+                    description: `Sum of ${col.name}`,
+                    object: objectName,
+                    sql: `SUM("${schema}"."${table.name}"."${col.name}")`,
+                    aggregation: 'sum',
+                    format,
+                });
+                addedMetrics.add(sumMetricName);
+            }
+
+            // Add AVG metric for time/rate/score columns
+            if (col.name.includes('time') || col.name.includes('minutes') || col.name.includes('hours') ||
+                col.name.includes('days') || col.name.includes('rating') || col.name.includes('score') ||
+                col.name.includes('response') || col.name.includes('resolution') || col.name.includes('average') ||
+                col.name.includes('value') || col.name.includes('price')) {
+                const avgMetricName = `Avg ${colWords}`;
+                if (!addedMetrics.has(avgMetricName)) {
+                    metrics.push({
+                        name: avgMetricName,
+                        description: `Average ${col.name}`,
+                        object: objectName,
+                        sql: `AVG("${schema}"."${table.name}"."${col.name}")`,
+                        aggregation: 'avg',
+                        format: format === 'currency' ? 'currency' : 'number',
+                    });
+                    addedMetrics.add(avgMetricName);
+                }
+            }
+        }
+
+        // Add smart business metrics based on common patterns
+        const hasRevenue = table.columns.some(c => c.name.includes('revenue') || c.name === 'subtotal');
+        const hasSpend = table.columns.some(c => c.name === 'spend' || c.name.includes('cost'));
+
+        if (hasRevenue && !addedMetrics.has(`${objectName} Revenue`)) {
+            const revenueCol = table.columns.find(c => c.name.includes('revenue') || c.name === 'subtotal');
+            if (revenueCol) {
+                metrics.push({
+                    name: `${objectName} Revenue`,
+                    description: `Total revenue from ${table.name}`,
+                    object: objectName,
+                    sql: `SUM("${schema}"."${table.name}"."${revenueCol.name}")`,
+                    aggregation: 'sum',
+                    format: 'currency',
+                });
+                addedMetrics.add(`${objectName} Revenue`);
+            }
+        }
+
+        if (hasSpend && hasRevenue) {
+            // Add ROI metric for tables with both spend and revenue
+            const spendCol = table.columns.find(c => c.name === 'spend' || c.name.includes('cost'));
+            const revenueCol = table.columns.find(c => c.name.includes('revenue') || c.name === 'subtotal');
+            if (spendCol && revenueCol && !addedMetrics.has(`${objectName} ROI`)) {
+                metrics.push({
+                    name: `${objectName} ROI`,
+                    description: `Return on investment for ${table.name}`,
+                    object: objectName,
+                    sql: `(SUM("${schema}"."${table.name}"."${revenueCol.name}") - SUM("${schema}"."${table.name}"."${spendCol.name}")) / NULLIF(SUM("${schema}"."${table.name}"."${spendCol.name}"), 0) * 100`,
+                    aggregation: 'custom',
+                    format: 'percentage',
+                });
+                addedMetrics.add(`${objectName} ROI`);
+            }
         }
     }
 
-    // Generate links based on foreign key naming conventions
+    // Generate links based on foreign key naming conventions (improved detection)
     const links: { name: string; from: string; to: string; type: string; joinSql: string }[] = [];
+    const addedLinks = new Set<string>();
 
     for (const table of tables) {
         const objectName = table.name
@@ -284,8 +429,16 @@ function generateOntologyFromTables(connectorId: string, tables: TableInfo[], sc
         const fkColumns = table.columns.filter(c => c.name.endsWith('_id') && c.name !== 'id');
 
         for (const fkCol of fkColumns) {
-            const targetTable = fkCol.name.replace(/_id$/, '');
-            const targetTableInfo = tables.find(t => t.name === targetTable || t.name === `${targetTable}s`);
+            const targetTableBase = fkCol.name.replace(/_id$/, '');
+
+            // Try multiple table name patterns
+            const targetTableInfo = tables.find(t =>
+                t.name === targetTableBase ||
+                t.name === `${targetTableBase}s` ||
+                t.name === targetTableBase.replace(/y$/, 'ies') ||  // category -> categories
+                t.name === `${targetTableBase}_` ||
+                t.name.startsWith(targetTableBase)
+            );
 
             if (targetTableInfo) {
                 const targetObjectName = targetTableInfo.name
@@ -294,13 +447,17 @@ function generateOntologyFromTables(connectorId: string, tables: TableInfo[], sc
                     .join('')
                     .replace(/s$/, '');
 
-                links.push({
-                    name: `${objectName} ${targetObjectName}`,
-                    from: targetObjectName,
-                    to: objectName,
-                    type: 'one-to-many',
-                    joinSql: `"${schema}"."${targetTableInfo.name}".id = "${schema}"."${table.name}"."${fkCol.name}"`,
-                });
+                const linkKey = `${objectName}-${targetObjectName}`;
+                if (!addedLinks.has(linkKey)) {
+                    links.push({
+                        name: `${objectName} ${targetObjectName}`,
+                        from: targetObjectName,
+                        to: objectName,
+                        type: 'one-to-many',
+                        joinSql: `"${schema}"."${targetTableInfo.name}".id = "${schema}"."${table.name}"."${fkCol.name}"`,
+                    });
+                    addedLinks.add(linkKey);
+                }
             }
         }
     }

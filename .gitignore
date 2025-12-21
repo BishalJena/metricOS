@@ -93,6 +93,10 @@ yarn-error.log*
 textql-ui-images
 docs
 
+# Demo materials (private)
+demo/
+
+
 # =============================================================================
 # Internal Development Docs (not needed for deployment)
 # =============================================================================
@@ -100,7 +104,6 @@ IMPLEMENTATION.md
 INTEGRATION.md
 TASKS.md
 DEVLOG.md
-CHANGELOG.md
 UI-DESIGN.md
 AGENTS.md
 CLAUDE.md

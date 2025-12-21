@@ -177,7 +177,7 @@ Return ONLY a JSON object wrapped in \`\`\`json ... \`\`\` with this structure:
 
 \`\`\`json
 {
-  "type": "metric_query" | "object_query" | "exploration" | "clarification",
+  "type": "metric_query" | "object_query" | "exploration" | "clarification" | "report_generation",
   "objects": ["ObjectName", ...],
   "metrics": ["Metric Name", ...],  // for metric_query
   "attributes": ["attribute", ...],  // for object_query
@@ -190,6 +190,9 @@ Return ONLY a JSON object wrapped in \`\`\`json ... \`\`\` with this structure:
   "clarificationNeeded": "..."  // if type is clarification
 }
 \`\`\`
+
+## Report Generation
+If the user asks to "create report", "generate summary", "executive summary", "summarize findings", or similar - return type "report_generation" with objects: []. This will create a summary of the conversation so far.
 
 ## Operator Reference
 - "=" - equals
@@ -222,6 +225,14 @@ User: "Top 10 customers"
 }
 \`\`\`
 
+User: "Create report" or "Generate executive summary"
+\`\`\`json
+{
+  "type": "report_generation",
+  "objects": []
+}
+\`\`\`
+
 Now analyze the user's question and return the intent JSON.`;
 }
 
@@ -231,3 +242,76 @@ interface ConversationMessage {
     content: string;
     timestamp: string;
 }
+
+// Chart configuration type
+export interface ChartConfig {
+    type: 'bar' | 'line' | 'pie' | 'table';
+    xKey: string;
+    yKey: string;
+    title?: string;
+}
+
+/**
+ * Suggest the best chart type based on data and intent
+ * Uses heuristics to pick the most appropriate visualization
+ */
+export function suggestChartType(
+    data: Record<string, unknown>[],
+    intent: QueryIntent,
+    question: string
+): ChartConfig | null {
+    if (!data || data.length === 0) return null;
+
+    const keys = Object.keys(data[0]);
+    if (keys.length < 2) return null;
+
+    // Find string key (x-axis) and number key (y-axis)
+    const stringKey = keys.find(k => typeof data[0][k] === 'string') || keys[0];
+    const numberKey = keys.find(k => {
+        const val = data[0][k];
+        return typeof val === 'number' || (typeof val === 'string' && !isNaN(Number(val)));
+    }) || keys[1];
+
+    // Check for time-series patterns
+    const lowerQuestion = question.toLowerCase();
+    const isTimeSeries =
+        lowerQuestion.includes('over time') ||
+        lowerQuestion.includes('by month') ||
+        lowerQuestion.includes('by day') ||
+        lowerQuestion.includes('by week') ||
+        lowerQuestion.includes('by year') ||
+        lowerQuestion.includes('trend') ||
+        keys.some(k => ['date', 'month', 'year', 'day', 'created_at', 'time'].includes(k.toLowerCase()));
+
+    // Check for proportion/percentage patterns
+    const isProportion =
+        lowerQuestion.includes('percentage') ||
+        lowerQuestion.includes('proportion') ||
+        lowerQuestion.includes('distribution') ||
+        lowerQuestion.includes('breakdown') ||
+        (data.length <= 6 && intent.groupBy && intent.groupBy.length > 0);
+
+    // Determine chart type
+    let chartType: 'bar' | 'line' | 'pie' | 'table' = 'bar';
+
+    if (isTimeSeries) {
+        chartType = 'line';
+    } else if (isProportion && data.length <= 6) {
+        chartType = 'pie';
+    } else if (data.length > 20) {
+        chartType = 'table'; // Too many data points for chart
+    } else if (intent.groupBy && intent.groupBy.length > 0) {
+        chartType = 'bar';
+    }
+
+    // Generate title from question
+    const title = question.length > 50 ? question.substring(0, 47) + '...' : question;
+
+    return {
+        type: chartType,
+        xKey: stringKey,
+        yKey: numberKey,
+        title
+    };
+}
+

@@ -126,6 +126,31 @@ export default function OntologyPage() {
         }
     }, [showOntologyDropdown]);
 
+    // Handle ontology selection from dropdown
+    const selectOntology = async (ontologyId: string, ontologyLabel: string) => {
+        setShowOntologyDropdown(false);
+        setIsLoading(true);
+        try {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001'}/ontology?connectorId=${encodeURIComponent(ontologyId)}`);
+            if (response.ok) {
+                const data = await response.json();
+                if (data.ontology && data.ontology.nodes && data.ontology.nodes.length > 0) {
+                    setNodes(data.ontology.nodes);
+                    setLinks(data.ontology.links || []);
+                    setOntologyName(data.ontology.name || ontologyLabel);
+                    // Reset pan/zoom for new ontology
+                    setPanOffset({ x: 0, y: 0 });
+                    setZoom(1);
+                    setSelectedNodeId(null);
+                }
+            }
+        } catch (error) {
+            console.warn('Failed to fetch ontology:', error);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     // --- Graph Interaction Handlers ---
 
     const handleMouseDown = (e: React.MouseEvent, nodeId?: string) => {
@@ -241,7 +266,7 @@ export default function OntologyPage() {
                                                 <div
                                                     key={ont.id}
                                                     className="flex items-center justify-between px-2 py-2 hover:bg-gray-50 rounded cursor-pointer"
-                                                    onClick={() => setShowOntologyDropdown(false)}
+                                                    onClick={() => selectOntology(ont.id, ont.name)}
                                                 >
                                                     <div className="flex items-center gap-2 text-sm font-medium">
                                                         <div className="w-5 h-5 bg-blue-100 rounded flex items-center justify-center"><Icons.Table /></div>

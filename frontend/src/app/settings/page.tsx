@@ -58,7 +58,7 @@ export default function SettingsPage() {
                                     <div className="flex items-center gap-3">
                                         <div className="w-8 h-8 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center font-bold text-xs">A</div>
                                         <div>
-                                            <div className="text-sm font-medium text-gray-900">Ana Small</div>
+                                            <div className="text-sm font-medium text-gray-900">Assistant Small</div>
                                             <div className="text-xs text-gray-500">ana@metricos.com</div>
                                         </div>
                                     </div>
@@ -90,7 +90,7 @@ export default function SettingsPage() {
                 return (
                     <div className="p-8 max-w-4xl">
                         <h1 className="text-2xl font-bold text-gray-900 mb-6">Organization Context</h1>
-                        <textarea className="w-full h-48 p-4 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#FFA4A4]" placeholder="Describe your organization's business logic, jargon, and metrics here to help Ana understand your data context..." />
+                        <textarea className="w-full h-48 p-4 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-[#FFA4A4]" placeholder="Describe your organization's business logic, jargon, and metrics here to help the Assistant understand your data context..." />
                         <div className="mt-4 flex justify-end">
                             <button className="px-4 py-2 bg-[#FFA4A4] text-gray-900 text-sm rounded-lg">Save Context</button>
                         </div>

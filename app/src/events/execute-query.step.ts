@@ -65,8 +65,45 @@ async function executePostgresQuery(
     }
 }
 
+// Execute query using connection config object (new preferred method)
+async function executePostgresQueryWithConfig(
+    connection: { host: string; port: number; database: string; user: string; password: string },
+    sql: string
+): Promise<{ rows: unknown[]; rowCount: number; duration: number }> {
+    const start = Date.now();
+
+    const client = new pg.Client({
+        host: connection.host,
+        port: connection.port,
+        database: connection.database,
+        user: connection.user,
+        password: connection.password,
+        ssl: { rejectUnauthorized: false },
+    });
+
+    await client.connect();
+    try {
+        const result = await client.query(sql);
+        return {
+            rows: result.rows,
+            rowCount: result.rowCount || result.rows.length,
+            duration: Date.now() - start,
+        };
+    } finally {
+        await client.end();
+    }
+}
+
 // Get connector configuration for Supabase connectors
-function getConnectorConfig(ontologyName: string): { connectionString: string } | null {
+interface ConnectionConfig {
+    host: string;
+    port: number;
+    database: string;
+    user: string;
+    password: string;
+}
+
+function getConnectorConfig(ontologyName: string): { connection: ConnectionConfig; type: string } | null {
     if (!ontologyName.startsWith('supabase_')) {
         return null;
     }
@@ -77,7 +114,26 @@ function getConnectorConfig(ontologyName: string): { connectionString: string } 
     }
 
     try {
-        return JSON.parse(readFileSync(configPath, 'utf-8'));
+        const config = JSON.parse(readFileSync(configPath, 'utf-8'));
+        // Check for new format with connection object
+        if (config.connection) {
+            return { connection: config.connection, type: config.type };
+        }
+        // Legacy fallback: parse connectionString if present
+        if (config.connectionString) {
+            const parsed = parseConnectionString(config.connectionString);
+            return {
+                connection: {
+                    host: parsed.host as string,
+                    port: parsed.port as number,
+                    database: parsed.database as string,
+                    user: parsed.user as string,
+                    password: parsed.password as string
+                },
+                type: config.type
+            };
+        }
+        return null;
     } catch {
         return null;
     }
@@ -107,10 +163,10 @@ export const handler: Handlers['ExecuteQuery'] = async (input, { emit, streams, 
         // Check if this is a Supabase connector
         const connectorConfig = getConnectorConfig(ontologyName);
 
-        if (connectorConfig?.connectionString) {
-            // Execute against PostgreSQL/Supabase
-            logger.info('Executing on PostgreSQL', { ontologyName });
-            result = await executePostgresQuery(connectorConfig.connectionString, sql);
+        if (connectorConfig?.connection) {
+            // Execute against PostgreSQL/Supabase using connection details
+            logger.info('Executing on PostgreSQL', { ontologyName, host: connectorConfig.connection.host });
+            result = await executePostgresQueryWithConfig(connectorConfig.connection, sql);
         } else {
             // Execute against SQLite (default)
             logger.info('Executing on SQLite', { ontologyName });

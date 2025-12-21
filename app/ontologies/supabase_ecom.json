@@ -1,0 +1,1409 @@
+{
+  "name": "Supabase: ecom",
+  "version": "1.0.0",
+  "description": "Auto-generated from Supabase database (11 tables)",
+  "connectionType": "supabase",
+  "objects": [
+    {
+      "name": "CampaignAttribution",
+      "table": "\"public\".\"campaign_attribution\"",
+      "description": "CampaignAttribution from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "order_id",
+          "column": "order_id",
+          "type": "number",
+          "description": "order_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "campaign_id",
+          "column": "campaign_id",
+          "type": "number",
+          "description": "campaign_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "attribution_model",
+          "column": "attribution_model",
+          "type": "string",
+          "description": "attribution_model column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "attribution_weight",
+          "column": "attribution_weight",
+          "type": "number",
+          "description": "attribution_weight column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "CustomerSegment",
+      "table": "\"public\".\"customer_segments\"",
+      "description": "CustomerSegment from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "type": "string",
+          "description": "name column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "description",
+          "column": "description",
+          "type": "string",
+          "description": "description column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "min_lifetime_value",
+          "column": "min_lifetime_value",
+          "type": "number",
+          "description": "min_lifetime_value column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "discount_eligible",
+          "column": "discount_eligible",
+          "type": "boolean",
+          "description": "discount_eligible column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "table": "\"public\".\"customers\"",
+      "description": "Customer from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "email",
+          "column": "email",
+          "type": "string",
+          "description": "email column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "first_name",
+          "column": "first_name",
+          "type": "string",
+          "description": "first_name column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "last_name",
+          "column": "last_name",
+          "type": "string",
+          "description": "last_name column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "phone",
+          "column": "phone",
+          "type": "string",
+          "description": "phone column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "segment_id",
+          "column": "segment_id",
+          "type": "number",
+          "description": "segment_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "city",
+          "column": "city",
+          "type": "string",
+          "description": "city column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "state",
+          "column": "state",
+          "type": "string",
+          "description": "state column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "country",
+          "column": "country",
+          "type": "string",
+          "description": "country column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "postal_code",
+          "column": "postal_code",
+          "type": "string",
+          "description": "postal_code column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "acquisition_channel",
+          "column": "acquisition_channel",
+          "type": "string",
+          "description": "acquisition_channel column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "lifetime_value",
+          "column": "lifetime_value",
+          "type": "number",
+          "description": "lifetime_value column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "total_orders",
+          "column": "total_orders",
+          "type": "number",
+          "description": "total_orders column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "average_order_value",
+          "column": "average_order_value",
+          "type": "number",
+          "description": "average_order_value column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "first_order_date",
+          "column": "first_order_date",
+          "type": "date",
+          "description": "first_order_date column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "last_order_date",
+          "column": "last_order_date",
+          "type": "date",
+          "description": "last_order_date column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "InventoryMovement",
+      "table": "\"public\".\"inventory_movements\"",
+      "description": "InventoryMovement from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "product_id",
+          "column": "product_id",
+          "type": "number",
+          "description": "product_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "movement_type",
+          "column": "movement_type",
+          "type": "string",
+          "description": "movement_type column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "quantity",
+          "column": "quantity",
+          "type": "number",
+          "description": "quantity column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "reference_id",
+          "column": "reference_id",
+          "type": "number",
+          "description": "reference_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "notes",
+          "column": "notes",
+          "type": "string",
+          "description": "notes column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "MarketingCampaign",
+      "table": "\"public\".\"marketing_campaigns\"",
+      "description": "MarketingCampaign from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "type": "string",
+          "description": "name column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "type",
+          "column": "type",
+          "type": "string",
+          "description": "type column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "channel",
+          "column": "channel",
+          "type": "string",
+          "description": "channel column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "budget",
+          "column": "budget",
+          "type": "number",
+          "description": "budget column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "spend",
+          "column": "spend",
+          "type": "number",
+          "description": "spend column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "impressions",
+          "column": "impressions",
+          "type": "number",
+          "description": "impressions column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "clicks",
+          "column": "clicks",
+          "type": "number",
+          "description": "clicks column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "conversions",
+          "column": "conversions",
+          "type": "number",
+          "description": "conversions column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "revenue_attributed",
+          "column": "revenue_attributed",
+          "type": "number",
+          "description": "revenue_attributed column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "start_date",
+          "column": "start_date",
+          "type": "date",
+          "description": "start_date column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "end_date",
+          "column": "end_date",
+          "type": "date",
+          "description": "end_date column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "status",
+          "column": "status",
+          "type": "string",
+          "description": "status column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "OrderItem",
+      "table": "\"public\".\"order_items\"",
+      "description": "OrderItem from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "order_id",
+          "column": "order_id",
+          "type": "number",
+          "description": "order_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "product_id",
+          "column": "product_id",
+          "type": "number",
+          "description": "product_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "quantity",
+          "column": "quantity",
+          "type": "number",
+          "description": "quantity column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "unit_price",
+          "column": "unit_price",
+          "type": "number",
+          "description": "unit_price column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "discount_amount",
+          "column": "discount_amount",
+          "type": "number",
+          "description": "discount_amount column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "total_price",
+          "column": "total_price",
+          "type": "number",
+          "description": "total_price column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "Order",
+      "table": "\"public\".\"orders\"",
+      "description": "Order from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "order_number",
+          "column": "order_number",
+          "type": "string",
+          "description": "order_number column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "customer_id",
+          "column": "customer_id",
+          "type": "number",
+          "description": "customer_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "status",
+          "column": "status",
+          "type": "string",
+          "description": "status column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "subtotal",
+          "column": "subtotal",
+          "type": "number",
+          "description": "subtotal column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "discount_amount",
+          "column": "discount_amount",
+          "type": "number",
+          "description": "discount_amount column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "shipping_cost",
+          "column": "shipping_cost",
+          "type": "number",
+          "description": "shipping_cost column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "tax_amount",
+          "column": "tax_amount",
+          "type": "number",
+          "description": "tax_amount column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "total_amount",
+          "column": "total_amount",
+          "type": "number",
+          "description": "total_amount column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "payment_method",
+          "column": "payment_method",
+          "type": "string",
+          "description": "payment_method column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "shipping_method",
+          "column": "shipping_method",
+          "type": "string",
+          "description": "shipping_method column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "campaign_id",
+          "column": "campaign_id",
+          "type": "number",
+          "description": "campaign_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "coupon_code",
+          "column": "coupon_code",
+          "type": "string",
+          "description": "coupon_code column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "notes",
+          "column": "notes",
+          "type": "string",
+          "description": "notes column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "shipped_at",
+          "column": "shipped_at",
+          "type": "date",
+          "description": "shipped_at column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "delivered_at",
+          "column": "delivered_at",
+          "type": "date",
+          "description": "delivered_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "ProductCategorie",
+      "table": "\"public\".\"product_categories\"",
+      "description": "ProductCategorie from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "type": "string",
+          "description": "name column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "parent_id",
+          "column": "parent_id",
+          "type": "number",
+          "description": "parent_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "margin_target",
+          "column": "margin_target",
+          "type": "number",
+          "description": "margin_target column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "Product",
+      "table": "\"public\".\"products\"",
+      "description": "Product from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "sku",
+          "column": "sku",
+          "type": "string",
+          "description": "sku column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "type": "string",
+          "description": "name column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "description",
+          "column": "description",
+          "type": "string",
+          "description": "description column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "category_id",
+          "column": "category_id",
+          "type": "number",
+          "description": "category_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "supplier_id",
+          "column": "supplier_id",
+          "type": "number",
+          "description": "supplier_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "cost_price",
+          "column": "cost_price",
+          "type": "number",
+          "description": "cost_price column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "selling_price",
+          "column": "selling_price",
+          "type": "number",
+          "description": "selling_price column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "compare_at_price",
+          "column": "compare_at_price",
+          "type": "number",
+          "description": "compare_at_price column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "stock_quantity",
+          "column": "stock_quantity",
+          "type": "number",
+          "description": "stock_quantity column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "reorder_point",
+          "column": "reorder_point",
+          "type": "number",
+          "description": "reorder_point column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "weight_kg",
+          "column": "weight_kg",
+          "type": "number",
+          "description": "weight_kg column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "is_active",
+          "column": "is_active",
+          "type": "boolean",
+          "description": "is_active column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "rating",
+          "column": "rating",
+          "type": "number",
+          "description": "rating column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "review_count",
+          "column": "review_count",
+          "type": "number",
+          "description": "review_count column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "Supplier",
+      "table": "\"public\".\"suppliers\"",
+      "description": "Supplier from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "name",
+          "column": "name",
+          "type": "string",
+          "description": "name column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "contact_email",
+          "column": "contact_email",
+          "type": "string",
+          "description": "contact_email column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "country",
+          "column": "country",
+          "type": "string",
+          "description": "country column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "lead_time_days",
+          "column": "lead_time_days",
+          "type": "number",
+          "description": "lead_time_days column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "reliability_score",
+          "column": "reliability_score",
+          "type": "number",
+          "description": "reliability_score column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    },
+    {
+      "name": "SupportTicket",
+      "table": "\"public\".\"support_tickets\"",
+      "description": "SupportTicket from Supabase",
+      "primaryKey": "id",
+      "attributes": [
+        {
+          "name": "id",
+          "column": "id",
+          "type": "number",
+          "description": "id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "customer_id",
+          "column": "customer_id",
+          "type": "number",
+          "description": "customer_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "order_id",
+          "column": "order_id",
+          "type": "number",
+          "description": "order_id column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "subject",
+          "column": "subject",
+          "type": "string",
+          "description": "subject column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "category",
+          "column": "category",
+          "type": "string",
+          "description": "category column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "priority",
+          "column": "priority",
+          "type": "string",
+          "description": "priority column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "status",
+          "column": "status",
+          "type": "string",
+          "description": "status column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "channel",
+          "column": "channel",
+          "type": "string",
+          "description": "channel column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "first_response_minutes",
+          "column": "first_response_minutes",
+          "type": "number",
+          "description": "first_response_minutes column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "resolution_minutes",
+          "column": "resolution_minutes",
+          "type": "number",
+          "description": "resolution_minutes column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "satisfaction_rating",
+          "column": "satisfaction_rating",
+          "type": "number",
+          "description": "satisfaction_rating column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "agent_name",
+          "column": "agent_name",
+          "type": "string",
+          "description": "agent_name column",
+          "filterable": true,
+          "groupable": true
+        },
+        {
+          "name": "created_at",
+          "column": "created_at",
+          "type": "date",
+          "description": "created_at column",
+          "filterable": true,
+          "groupable": false
+        },
+        {
+          "name": "resolved_at",
+          "column": "resolved_at",
+          "type": "date",
+          "description": "resolved_at column",
+          "filterable": true,
+          "groupable": false
+        }
+      ]
+    }
+  ],
+  "metrics": [
+    {
+      "name": "CampaignAttribution Count",
+      "description": "Total number of campaign_attribution",
+      "object": "CampaignAttribution",
+      "sql": "COUNT(\"public\".\"campaign_attribution\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total order_id",
+      "description": "Sum of order_id",
+      "object": "CampaignAttribution",
+      "sql": "SUM(\"public\".\"campaign_attribution\".\"order_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total campaign_id",
+      "description": "Sum of campaign_id",
+      "object": "CampaignAttribution",
+      "sql": "SUM(\"public\".\"campaign_attribution\".\"campaign_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "CustomerSegment Count",
+      "description": "Total number of customer_segments",
+      "object": "CustomerSegment",
+      "sql": "COUNT(\"public\".\"customer_segments\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total min_lifetime_value",
+      "description": "Sum of min_lifetime_value",
+      "object": "CustomerSegment",
+      "sql": "SUM(\"public\".\"customer_segments\".\"min_lifetime_value\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Customer Count",
+      "description": "Total number of customers",
+      "object": "Customer",
+      "sql": "COUNT(\"public\".\"customers\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total segment_id",
+      "description": "Sum of segment_id",
+      "object": "Customer",
+      "sql": "SUM(\"public\".\"customers\".\"segment_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total lifetime_value",
+      "description": "Sum of lifetime_value",
+      "object": "Customer",
+      "sql": "SUM(\"public\".\"customers\".\"lifetime_value\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "InventoryMovement Count",
+      "description": "Total number of inventory_movements",
+      "object": "InventoryMovement",
+      "sql": "COUNT(\"public\".\"inventory_movements\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total product_id",
+      "description": "Sum of product_id",
+      "object": "InventoryMovement",
+      "sql": "SUM(\"public\".\"inventory_movements\".\"product_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total quantity",
+      "description": "Sum of quantity",
+      "object": "InventoryMovement",
+      "sql": "SUM(\"public\".\"inventory_movements\".\"quantity\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "MarketingCampaign Count",
+      "description": "Total number of marketing_campaigns",
+      "object": "MarketingCampaign",
+      "sql": "COUNT(\"public\".\"marketing_campaigns\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total budget",
+      "description": "Sum of budget",
+      "object": "MarketingCampaign",
+      "sql": "SUM(\"public\".\"marketing_campaigns\".\"budget\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total spend",
+      "description": "Sum of spend",
+      "object": "MarketingCampaign",
+      "sql": "SUM(\"public\".\"marketing_campaigns\".\"spend\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total Revenue Attributed",
+      "description": "Total revenue attributed to marketing campaigns",
+      "object": "MarketingCampaign",
+      "sql": "SUM(\"public\".\"marketing_campaigns\".\"revenue_attributed\")",
+      "aggregation": "sum",
+      "format": "currency"
+    },
+    {
+      "name": "Campaign ROI",
+      "description": "Return on investment for marketing campaigns",
+      "object": "MarketingCampaign",
+      "sql": "(SUM(\"public\".\"marketing_campaigns\".\"revenue_attributed\") - SUM(\"public\".\"marketing_campaigns\".\"spend\")) / NULLIF(SUM(\"public\".\"marketing_campaigns\".\"spend\"), 0) * 100",
+      "aggregation": "custom",
+      "format": "percentage"
+    },
+    {
+      "name": "OrderItem Count",
+      "description": "Total number of order_items",
+      "object": "OrderItem",
+      "sql": "COUNT(\"public\".\"order_items\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total order_id",
+      "description": "Sum of order_id",
+      "object": "OrderItem",
+      "sql": "SUM(\"public\".\"order_items\".\"order_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total product_id",
+      "description": "Sum of product_id",
+      "object": "OrderItem",
+      "sql": "SUM(\"public\".\"order_items\".\"product_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Order Count",
+      "description": "Total number of orders",
+      "object": "Order",
+      "sql": "COUNT(\"public\".\"orders\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total Revenue",
+      "description": "Total revenue from all orders (sum of subtotals)",
+      "object": "Order",
+      "sql": "SUM(\"public\".\"orders\".\"subtotal\")",
+      "aggregation": "sum",
+      "format": "currency"
+    },
+    {
+      "name": "Revenue",
+      "description": "Total revenue from orders",
+      "object": "Order",
+      "sql": "SUM(\"public\".\"orders\".\"subtotal\")",
+      "aggregation": "sum",
+      "format": "currency"
+    },
+    {
+      "name": "Total customer_id",
+      "description": "Sum of customer_id",
+      "object": "Order",
+      "sql": "SUM(\"public\".\"orders\".\"customer_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total subtotal",
+      "description": "Sum of subtotal",
+      "object": "Order",
+      "sql": "SUM(\"public\".\"orders\".\"subtotal\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "ProductCategorie Count",
+      "description": "Total number of product_categories",
+      "object": "ProductCategorie",
+      "sql": "COUNT(\"public\".\"product_categories\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total parent_id",
+      "description": "Sum of parent_id",
+      "object": "ProductCategorie",
+      "sql": "SUM(\"public\".\"product_categories\".\"parent_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total margin_target",
+      "description": "Sum of margin_target",
+      "object": "ProductCategorie",
+      "sql": "SUM(\"public\".\"product_categories\".\"margin_target\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Product Count",
+      "description": "Total number of products",
+      "object": "Product",
+      "sql": "COUNT(\"public\".\"products\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total category_id",
+      "description": "Sum of category_id",
+      "object": "Product",
+      "sql": "SUM(\"public\".\"products\".\"category_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total supplier_id",
+      "description": "Sum of supplier_id",
+      "object": "Product",
+      "sql": "SUM(\"public\".\"products\".\"supplier_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Supplier Count",
+      "description": "Total number of suppliers",
+      "object": "Supplier",
+      "sql": "COUNT(\"public\".\"suppliers\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Total lead_time_days",
+      "description": "Sum of lead_time_days",
+      "object": "Supplier",
+      "sql": "SUM(\"public\".\"suppliers\".\"lead_time_days\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total reliability_score",
+      "description": "Sum of reliability_score",
+      "object": "Supplier",
+      "sql": "SUM(\"public\".\"suppliers\".\"reliability_score\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "SupportTicket Count",
+      "description": "Total number of support_tickets",
+      "object": "SupportTicket",
+      "sql": "COUNT(\"public\".\"support_tickets\".id)",
+      "aggregation": "count",
+      "format": "number"
+    },
+    {
+      "name": "Avg Resolution Time",
+      "description": "Average ticket resolution time in minutes",
+      "object": "SupportTicket",
+      "sql": "AVG(\"public\".\"support_tickets\".\"resolution_minutes\")",
+      "aggregation": "avg",
+      "format": "number"
+    },
+    {
+      "name": "Avg First Response",
+      "description": "Average first response time in minutes",
+      "object": "SupportTicket",
+      "sql": "AVG(\"public\".\"support_tickets\".\"first_response_minutes\")",
+      "aggregation": "avg",
+      "format": "number"
+    },
+    {
+      "name": "Total customer_id",
+      "description": "Sum of customer_id",
+      "object": "SupportTicket",
+      "sql": "SUM(\"public\".\"support_tickets\".\"customer_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    },
+    {
+      "name": "Total order_id",
+      "description": "Sum of order_id",
+      "object": "SupportTicket",
+      "sql": "SUM(\"public\".\"support_tickets\".\"order_id\")",
+      "aggregation": "sum",
+      "format": "number"
+    }
+  ],
+  "links": [
+    {
+      "name": "CampaignAttribution Order",
+      "from": "Order",
+      "to": "CampaignAttribution",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"orders\".id = \"public\".\"campaign_attribution\".\"order_id\""
+    },
+    {
+      "name": "Product ProductCategorie",
+      "from": "ProductCategorie",
+      "to": "Product",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"product_categories\".id = \"public\".\"products\".\"category_id\""
+    },
+    {
+      "name": "InventoryMovement Product",
+      "from": "Product",
+      "to": "InventoryMovement",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"products\".id = \"public\".\"inventory_movements\".\"product_id\""
+    },
+    {
+      "name": "OrderItem Order",
+      "from": "Order",
+      "to": "OrderItem",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"orders\".id = \"public\".\"order_items\".\"order_id\""
+    },
+    {
+      "name": "OrderItem Product",
+      "from": "Product",
+      "to": "OrderItem",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"products\".id = \"public\".\"order_items\".\"product_id\""
+    },
+    {
+      "name": "Order Customer",
+      "from": "Customer",
+      "to": "Order",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"customers\".id = \"public\".\"orders\".\"customer_id\""
+    },
+    {
+      "name": "Product Supplier",
+      "from": "Supplier",
+      "to": "Product",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"suppliers\".id = \"public\".\"products\".\"supplier_id\""
+    },
+    {
+      "name": "SupportTicket Customer",
+      "from": "Customer",
+      "to": "SupportTicket",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"customers\".id = \"public\".\"support_tickets\".\"customer_id\""
+    },
+    {
+      "name": "SupportTicket Order",
+      "from": "Order",
+      "to": "SupportTicket",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"orders\".id = \"public\".\"support_tickets\".\"order_id\""
+    },
+    {
+      "name": "CampaignAttribution MarketingCampaign",
+      "from": "MarketingCampaign",
+      "to": "CampaignAttribution",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"marketing_campaigns\".id = \"public\".\"campaign_attribution\".\"campaign_id\""
+    },
+    {
+      "name": "CampaignAttribution Order",
+      "from": "Order",
+      "to": "CampaignAttribution",
+      "type": "one-to-many",
+      "joinSql": "\"public\".\"orders\".id = \"public\".\"campaign_attribution\".\"order_id\""
+    }
+  ]
+}

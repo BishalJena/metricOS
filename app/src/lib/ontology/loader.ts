@@ -107,15 +107,40 @@ export async function loadOntology(
 
 /**
  * Get an object definition from the ontology by name
+ * Handles case-insensitive matching, plural forms, and table name fallback
  */
 export function getObject(ontology: Ontology, objectName: string) {
-    const obj = ontology.objects.find(
-        (o) => o.name.toLowerCase() === objectName.toLowerCase()
-    );
-    if (!obj) {
-        throw new Error(`Object '${objectName}' not found in ontology '${ontology.name}'`);
+    // Sanitize: extract object name from malformed LLM output like "COUNT(products"
+    let cleanName = objectName;
+    const fnMatch = objectName.match(/[A-Z]+\(([^)]+)/i);
+    if (fnMatch) {
+        cleanName = fnMatch[1]; // Extract the argument from COUNT(products -> products
     }
-    return obj;
+    cleanName = cleanName.replace(/[^a-zA-Z0-9_]/g, ''); // Remove special chars
+
+    const nameLC = cleanName.toLowerCase();
+
+    // 1. Exact match (case-insensitive)
+    let obj = ontology.objects.find(
+        (o) => o.name.toLowerCase() === nameLC
+    );
+    if (obj) return obj;
+
+    // 2. Singular/plural match (products -> Product, customers -> Customer)
+    const singularName = nameLC.endsWith('s') ? nameLC.slice(0, -1) : nameLC;
+    const pluralName = nameLC + 's';
+    obj = ontology.objects.find(
+        (o) => o.name.toLowerCase() === singularName || o.name.toLowerCase() === pluralName
+    );
+    if (obj) return obj;
+
+    // 3. Table name match (look for table ending with the name)
+    obj = ontology.objects.find(
+        (o) => o.table.toLowerCase().includes(nameLC) || o.table.toLowerCase().includes(singularName)
+    );
+    if (obj) return obj;
+
+    throw new Error(`Object '${objectName}' not found in ontology '${ontology.name}'`);
 }
 
 /**

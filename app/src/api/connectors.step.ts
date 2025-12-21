@@ -4,7 +4,6 @@
 import { ApiRouteConfig, Handlers } from 'motia';
 import { readdirSync, readFileSync, existsSync } from 'fs';
 import { join } from 'path';
-import { getDatabase } from '../lib/db/sqlite';
 
 export const config: ApiRouteConfig = {
     name: 'GetConnectors',
@@ -33,38 +32,6 @@ export const handler: Handlers['GetConnectors'] = async (_req, { logger }) => {
     const connectors: Connector[] = [];
 
     try {
-        // Get SQLite database info
-        const db = getDatabase();
-
-        // Get all tables
-        const tables = db.prepare(`
-            SELECT name FROM sqlite_master 
-            WHERE type='table' AND name NOT LIKE 'sqlite_%'
-        `).all() as { name: string }[];
-
-        // Get row counts for each table
-        let totalRows = 0;
-        const tableInfo: { name: string; rowCount: number }[] = [];
-
-        for (const table of tables) {
-            const countResult = db.prepare(`SELECT COUNT(*) as count FROM ${table.name}`).get() as { count: number };
-            tableInfo.push({ name: table.name, rowCount: countResult.count });
-            totalRows += countResult.count;
-        }
-
-        // Add SQLite as primary connector
-        connectors.push({
-            id: 'sqlite_main',
-            name: 'MetricOS Demo Database',
-            type: 'sqlite',
-            icon: '🗄️',
-            status: 'active',
-            tables: tableInfo.map(t => `${t.name} (${t.rowCount} rows)`),
-            rowCount: totalRows,
-            createdAt: new Date().toISOString().split('T')[0],
-            ontology: 'ecommerce',
-        });
-
         // Check for Supabase connections
         const connectorsDir = join(process.cwd(), 'data', 'connectors');
         if (existsSync(connectorsDir)) {
@@ -97,30 +64,26 @@ export const handler: Handlers['GetConnectors'] = async (_req, { logger }) => {
             const ontologyFiles = readdirSync(ontologyDir).filter(f => f.endsWith('.json'));
 
             for (const file of ontologyFiles) {
-                // Skip system ontologies
-                if (['ecommerce.json', 'saas.json', 'retail.json'].includes(file)) continue;
-                if (file.startsWith('supabase_')) continue; // Supabase handled separately
+                // Skip if already handled as Supabase
+                if (file.startsWith('supabase_')) continue;
 
                 try {
                     const ontologyPath = join(ontologyDir, file);
                     const ontology = JSON.parse(readFileSync(ontologyPath, 'utf-8'));
 
-                    // Check if this ontology's table exists in SQLite
-                    const tableName = ontology.objects?.[0]?.table;
-                    if (tableName && tables.some(t => t.name === tableName)) {
-                        const tableData = tableInfo.find(t => t.name === tableName);
-                        connectors.push({
-                            id: `csv_${tableName}`,
-                            name: ontology.name || tableName,
-                            type: 'csv',
-                            icon: '📄',
-                            status: 'active',
-                            tables: [`${tableName} (${tableData?.rowCount || 0} rows)`],
-                            rowCount: tableData?.rowCount || 0,
-                            createdAt: ontology.description?.match(/\d{4}-\d{2}-\d{2}/)?.[0] || 'Recently',
-                            ontology: file.replace('.json', ''),
-                        });
-                    }
+                    // Add CSV ontology as connector
+                    const tableCount = ontology.objects?.length || 0;
+                    connectors.push({
+                        id: file.replace('.json', ''),
+                        name: ontology.name || file.replace('.json', ''),
+                        type: 'csv',
+                        icon: '📄',
+                        status: 'active',
+                        tables: ontology.objects?.map((o: { name: string }) => o.name) || [],
+                        rowCount: 0,
+                        createdAt: 'Recently',
+                        ontology: file.replace('.json', ''),
+                    });
                 } catch (e) {
                     logger.warn('Failed to parse ontology file', { file, error: String(e) });
                 }

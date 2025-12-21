@@ -122,17 +122,34 @@ export async function uploadCSV(name: string, csvContent: string, replace = fals
 }
 
 // Connect to Supabase/PostgreSQL database
+export interface SupabaseConnectConfig {
+    name: string;
+    host: string;
+    port?: number;
+    user?: string;
+    password: string;
+    database?: string;
+    schema?: string;
+}
+
 export async function connectSupabase(
-    name: string,
-    connectionString: string,
-    schema = 'public'
+    config: SupabaseConnectConfig
 ): Promise<SupabaseConnectResponse> {
     const response = await fetch(`${API_BASE_URL}/connect-supabase`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ name, connectionString, schema }),
+        body: JSON.stringify({
+            name: config.name,
+            mode: 'fields',
+            host: config.host,
+            port: config.port || 5432,
+            user: config.user || 'postgres',
+            password: config.password,
+            database: config.database || 'postgres',
+            schema: config.schema || 'public',
+        }),
     });
 
     if (!response.ok) {
@@ -296,3 +313,48 @@ export async function getConversations(): Promise<ConversationSummary[]> {
     }
 }
 
+// Get a single conversation with all messages
+export interface ConversationMessage {
+    id: string;
+    role: 'user' | 'assistant' | 'system';
+    content: string;
+    sqlQuery?: string;
+    dataJson?: string;
+    chart?: string;
+    createdAt?: string;
+}
+
+export interface ConversationDetail {
+    conversation: {
+        id: string;
+        title: string;
+        createdAt: string;
+        updatedAt: string;
+        ontology?: string;
+    };
+    messages: ConversationMessage[];
+}
+
+export async function getConversation(chatId: string): Promise<ConversationDetail | null> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/conversations/${chatId}`);
+        if (!response.ok) return null;
+        return response.json();
+    } catch {
+        console.error('Failed to fetch conversation');
+        return null;
+    }
+}
+
+// Delete a conversation
+export async function deleteConversation(chatId: string): Promise<boolean> {
+    try {
+        const response = await fetch(`${API_BASE_URL}/conversations/${chatId}`, {
+            method: 'DELETE',
+        });
+        return response.ok;
+    } catch {
+        console.error('Failed to delete conversation');
+        return false;
+    }
+}

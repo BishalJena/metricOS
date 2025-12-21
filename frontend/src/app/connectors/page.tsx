@@ -68,10 +68,16 @@ export default function ConnectorsPage() {
     const [isUploading, setIsUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Supabase State
+    // Supabase State - Individual fields for better UX
     const [supabaseName, setSupabaseName] = useState('');
-    const [supabaseUrl, setSupabaseUrl] = useState('');
+    const [supabaseHost, setSupabaseHost] = useState('');
+    const [supabasePort, setSupabasePort] = useState('5432');
+    const [supabaseUser, setSupabaseUser] = useState('postgres');
+    const [supabasePassword, setSupabasePassword] = useState('');
+    const [supabaseDatabase, setSupabaseDatabase] = useState('postgres');
     const [supabaseSchema, setSupabaseSchema] = useState('public');
+    // Legacy support
+    const [supabaseUrl, setSupabaseUrl] = useState('');
 
     // Scroll ref for "Add Sources"
     const addSourcesRef = useRef<HTMLDivElement>(null);
@@ -134,13 +140,22 @@ export default function ConnectorsPage() {
     };
 
     const handleSupabaseConnect = async () => {
-        if (!supabaseName || !supabaseUrl) return;
+        if (!supabaseName || !supabaseHost || !supabasePassword) return;
         setIsUploading(true);
         try {
-            await connectSupabase(supabaseName, supabaseUrl, supabaseSchema);
+            await connectSupabase({
+                name: supabaseName,
+                host: supabaseHost,
+                port: parseInt(supabasePort) || 5432,
+                user: supabaseUser || 'postgres',
+                password: supabasePassword,
+                database: supabaseDatabase || 'postgres',
+                schema: supabaseSchema,
+            });
             setShowSupabaseModal(false);
             setSupabaseName('');
-            setSupabaseUrl('');
+            setSupabaseHost('');
+            setSupabasePassword('');
             fetchConnectors();
         } catch (e) {
             console.error(e);
@@ -222,7 +237,7 @@ export default function ConnectorsPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 lg:mb-8">
                         <div>
                             <h1 className="text-2xl lg:text-3xl font-light text-gray-900 mb-1 lg:mb-2">Connectors</h1>
-                            <p className="text-sm lg:text-base text-gray-500">Connect your data sources to start exploring with Ana.</p>
+                            <p className="text-sm lg:text-base text-gray-500">Connect your data sources to start exploring with the Assistant.</p>
                         </div>
                         <button
                             onClick={scrollToSources}
@@ -270,14 +285,14 @@ export default function ConnectorsPage() {
                                             {filterType === 'all' && <span>✓</span>}
                                         </button>
                                         <div className="h-px bg-gray-100 my-1"></div>
-                                        {['sqlite', 'supabase', 'csv'].map(type => (
+                                        {['supabase', 'csv'].map(type => (
                                             <button
                                                 key={type}
                                                 onClick={() => { setFilterType(type); setOpenDropdown(null); }}
                                                 className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 flex items-center gap-3 capitalize ${filterType === type ? 'text-[#166534] font-medium bg-green-50' : 'text-gray-700'}`}
                                             >
                                                 <span className="text-lg w-5 text-center">
-                                                    {type === 'sqlite' ? '🗄️' : type === 'supabase' ? '⚡' : '📄'}
+                                                    {type === 'supabase' ? '⚡' : '📄'}
                                                 </span>
                                                 <span className="flex-1">{type}</span>
                                                 {filterType === type && <span>✓</span>}
@@ -521,7 +536,7 @@ export default function ConnectorsPage() {
                                 {/* Actions */}
                                 <div className="p-4 border-t border-gray-100 space-y-2">
                                     <button className="w-full px-4 py-2 bg-[#166534] text-white rounded-lg text-sm font-medium hover:bg-[#14532d] transition-colors">
-                                        Query with Ana
+                                        Query with Assistant
                                     </button>
                                     <button
                                         onClick={() => handleEdit(selectedConnector)}
@@ -606,37 +621,110 @@ export default function ConnectorsPage() {
             )}
 
             {/* Supabase Modal */}
+            {/* Supabase Modal - TextQL-style individual fields */}
             {showSupabaseModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={() => setShowSupabaseModal(false)}>
-                    <div className="bg-white p-6 rounded-xl w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center gap-2 mb-4">
-                            <span className="text-xl">⚡</span>
+                    <div className="bg-white p-6 rounded-xl w-full max-w-lg shadow-2xl" onClick={e => e.stopPropagation()}>
+                        <div className="flex items-center gap-2 mb-2">
+                            <span className="text-2xl">⚡</span>
                             <h2 className="text-xl font-bold">Connect Supabase</h2>
                         </div>
-                        <input
-                            className="mb-4 block w-full text-sm border border-gray-200 rounded-lg p-2.5 focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
-                            type="text"
-                            placeholder="Connection Name"
-                            value={supabaseName}
-                            onChange={e => setSupabaseName(e.target.value)}
-                        />
-                        <input
-                            className="mb-4 block w-full text-sm border border-gray-200 rounded-lg p-2.5 font-mono bg-gray-50 focus:bg-white focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
-                            type="password"
-                            placeholder="postgresql://user:pass@host/db"
-                            value={supabaseUrl}
-                            onChange={e => setSupabaseUrl(e.target.value)}
-                        />
-                        <input
-                            className="mb-6 block w-full text-sm border border-gray-200 rounded-lg p-2.5 focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
-                            type="text"
-                            placeholder="Schema (default: public)"
-                            value={supabaseSchema}
-                            onChange={e => setSupabaseSchema(e.target.value)}
-                        />
+                        <p className="text-sm text-gray-500 mb-4">Use Session Pooler connection from Supabase Dashboard → Settings → Database</p>
+
+                        {/* Connector Name */}
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Connector Name</label>
+                            <input
+                                className="block w-full text-sm border border-gray-200 rounded-lg p-2.5 focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
+                                type="text"
+                                placeholder="e.g., My E-commerce DB"
+                                value={supabaseName}
+                                onChange={e => setSupabaseName(e.target.value)}
+                            />
+                        </div>
+
+                        {/* Host URL */}
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Host URL</label>
+                            <input
+                                className="block w-full text-sm border border-gray-200 rounded-lg p-2.5 font-mono bg-gray-50 focus:bg-white focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
+                                type="text"
+                                placeholder="aws-0-us-east-1.pooler.supabase.com"
+                                value={supabaseHost}
+                                onChange={e => setSupabaseHost(e.target.value)}
+                            />
+                            <p className="text-xs text-gray-400 mt-1">Use Session Pooler host for IPv4 compatibility</p>
+                        </div>
+
+                        {/* Port and User row */}
+                        <div className="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Port</label>
+                                <input
+                                    className="block w-full text-sm border border-gray-200 rounded-lg p-2.5 focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
+                                    type="text"
+                                    placeholder="5432"
+                                    value={supabasePort}
+                                    onChange={e => setSupabasePort(e.target.value)}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">User</label>
+                                <input
+                                    className="block w-full text-sm border border-gray-200 rounded-lg p-2.5 focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
+                                    type="text"
+                                    placeholder="postgres.xxxx"
+                                    value={supabaseUser}
+                                    onChange={e => setSupabaseUser(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Password */}
+                        <div className="mb-4">
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Database Password</label>
+                            <input
+                                className="block w-full text-sm border border-gray-200 rounded-lg p-2.5 focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
+                                type="password"
+                                placeholder="Your database password"
+                                value={supabasePassword}
+                                onChange={e => setSupabasePassword(e.target.value)}
+                            />
+                        </div>
+
+                        {/* Database and Schema row */}
+                        <div className="grid grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Database</label>
+                                <input
+                                    className="block w-full text-sm border border-gray-200 rounded-lg p-2.5 focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
+                                    type="text"
+                                    placeholder="postgres"
+                                    value={supabaseDatabase}
+                                    onChange={e => setSupabaseDatabase(e.target.value)}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">Schema</label>
+                                <input
+                                    className="block w-full text-sm border border-gray-200 rounded-lg p-2.5 focus:border-[#166534] focus:ring-1 focus:ring-[#166534] outline-none"
+                                    type="text"
+                                    placeholder="public"
+                                    value={supabaseSchema}
+                                    onChange={e => setSupabaseSchema(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
                         <div className="flex justify-end gap-2">
                             <button onClick={() => setShowSupabaseModal(false)} className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium">Cancel</button>
-                            <button onClick={handleSupabaseConnect} disabled={isUploading || !supabaseName} className="px-4 py-2 bg-[#166534] text-white rounded-lg font-medium hover:bg-[#14532d] disabled:opacity-50">Connect</button>
+                            <button
+                                onClick={handleSupabaseConnect}
+                                disabled={isUploading || !supabaseName || !supabaseHost || !supabasePassword}
+                                className="px-4 py-2 bg-[#166534] text-white rounded-lg font-medium hover:bg-[#14532d] disabled:opacity-50"
+                            >
+                                {isUploading ? 'Connecting...' : 'Connect'}
+                            </button>
                         </div>
                     </div>
                 </div>

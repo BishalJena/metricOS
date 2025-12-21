@@ -2,7 +2,7 @@
 // Generates natural language summary and finalizes the response
 
 import { EventConfig, Handlers } from 'motia';
-import { generateSummary } from '../lib/llm/openrouter';
+import { generateSummary, suggestChartType } from '../lib/llm/openrouter';
 import { QueryIntent } from '../lib/ontology/types';
 import { addMessage } from '../lib/db/chat-persistence';
 
@@ -10,14 +10,14 @@ export const config: EventConfig = {
     name: 'BuildResponse',
     type: 'event',
     subscribes: ['query.complete'],
-    emits: [], // Final step - no further events
+    emits: ['chart.generate'], // Emit to Python chart generator
     flows: ['analytics-chat'],
     infrastructure: {
         handler: { timeout: 30 },
     },
 };
 
-export const handler: Handlers['BuildResponse'] = async (input, { streams, logger }) => {
+export const handler: Handlers['BuildResponse'] = async (input, { streams, logger, emit }) => {
     const { chatId, traceId, sql, dataJson, intent, originalQuestion, rowCount } = input as QueryCompleteEvent;
 
     // Parse dataJson if it's a string, or use empty array
@@ -49,7 +49,13 @@ export const handler: Handlers['BuildResponse'] = async (input, { streams, logge
 
         logger.info('Summary generated', { chatId, summaryLength: summary.length });
 
-        // Final stream update
+        // Suggest chart type based on data
+        const chartConfig = suggestChartType(data, intent, originalQuestion);
+        const chartJson = chartConfig ? JSON.stringify(chartConfig) : "";
+
+        logger.info('Chart suggested', { chatId, chartType: chartConfig?.type || 'none' });
+
+        // Initial stream update with Recharts JSON fallback
         await streams.chatResponse.set(chatId, traceId, {
             id: traceId,
             status: 'complete',
@@ -57,7 +63,7 @@ export const handler: Handlers['BuildResponse'] = async (input, { streams, logge
             message: summary,
             sql,
             dataJson: JSON.stringify(data),
-            chart: "", // TODO: Add Python visualization step
+            chart: chartJson, // Recharts JSON as immediate fallback
             error: "",
             updatedAt: new Date().toISOString(),
         });
@@ -70,6 +76,24 @@ export const handler: Handlers['BuildResponse'] = async (input, { streams, logge
             sqlQuery: sql,
             dataJson: JSON.stringify(data),
         });
+
+        // Emit chart.generate for Python matplotlib step (async - will update stream with PNG)
+        if (chartConfig && data.length > 0 && data.length <= 50) {
+            logger.info('Emitting chart.generate for matplotlib', { chatId, chartType: chartConfig.type });
+
+            await emit({
+                topic: 'chart.generate',
+                data: {
+                    chatId,
+                    traceId,
+                    data,
+                    chartType: chartConfig.type,
+                    xKey: chartConfig.xKey,
+                    yKey: chartConfig.yKey,
+                    title: originalQuestion.substring(0, 60)
+                }
+            });
+        }
 
         logger.info('Response complete', { chatId });
 

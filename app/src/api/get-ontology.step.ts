@@ -34,8 +34,61 @@ const DEFAULT_ONTOLOGY = {
     links: []
 };
 
+// Transform ontology from database format (objects) to frontend format (nodes)
+function transformOntologyForFrontend(ontology: Record<string, unknown>): Record<string, unknown> {
+    // If already has nodes, return as-is
+    if (ontology.nodes && Array.isArray(ontology.nodes)) {
+        return ontology;
+    }
+
+    // Transform objects to nodes
+    const objects = (ontology.objects as Array<Record<string, unknown>>) || [];
+    const links = (ontology.links as Array<Record<string, unknown>>) || [];
+
+    // Calculate grid layout positions
+    const cols = Math.ceil(Math.sqrt(objects.length));
+    const spacing = 220;
+    const startX = 100;
+    const startY = 100;
+
+    const nodes = objects.map((obj, index) => {
+        const row = Math.floor(index / cols);
+        const col = index % cols;
+        const attributes = (obj.attributes as Array<Record<string, string>>) || [];
+
+        return {
+            id: String(obj.name).toLowerCase().replace(/\s+/g, '_'),
+            label: String(obj.name),
+            type: index === 0 ? 'hub' : 'standard' as const,
+            x: startX + col * spacing,
+            y: startY + row * spacing,
+            description: String(obj.description || `${obj.name} table`),
+            table: String(obj.table),
+            primaryKey: String(obj.primaryKey || 'id'),
+            attributes: attributes.map(a => a.name),
+            metrics: [],
+            rowCount: 0
+        };
+    });
+
+    // Transform links to frontend format
+    const transformedLinks = links.map(link => ({
+        source: String(link.from).toLowerCase().replace(/\s+/g, '_'),
+        target: String(link.to).toLowerCase().replace(/\s+/g, '_'),
+        label: String(link.name || ''),
+        cardinality: String(link.type || '1:N')
+    }));
+
+    return {
+        ...ontology,
+        nodes,
+        links: transformedLinks
+    };
+}
+
 export const handler: Handlers['GetOntology'] = async (req, { logger }) => {
-    const { connectorId } = req.query as { connectorId?: string };
+    const queryParams = (req as unknown as { queryParams: { connectorId?: string } }).queryParams || {};
+    const { connectorId } = queryParams;
 
     logger.info('GetOntology request', { connectorId });
 
@@ -51,7 +104,8 @@ export const handler: Handlers['GetOntology'] = async (req, { logger }) => {
 
             for (const path of possiblePaths) {
                 if (existsSync(path)) {
-                    const ontology = JSON.parse(readFileSync(path, 'utf-8'));
+                    const rawOntology = JSON.parse(readFileSync(path, 'utf-8'));
+                    const ontology = transformOntologyForFrontend(rawOntology);
                     return {
                         status: 200,
                         body: {
@@ -82,7 +136,17 @@ export const handler: Handlers['GetOntology'] = async (req, { logger }) => {
         }
 
         const files = readdirSync(ontologyDir).filter(f => f.endsWith('.json'));
-        const available = files.map(f => {
+
+        // Sort files: prioritize supabase_ first, then csv_, then alphabetically
+        const sortedFiles = files.sort((a, b) => {
+            if (a.startsWith('supabase_') && !b.startsWith('supabase_')) return -1;
+            if (!a.startsWith('supabase_') && b.startsWith('supabase_')) return 1;
+            if (a.startsWith('csv_') && !b.startsWith('csv_')) return -1;
+            if (!a.startsWith('csv_') && b.startsWith('csv_')) return 1;
+            return a.localeCompare(b);
+        });
+
+        const available = sortedFiles.map(f => {
             try {
                 const content = JSON.parse(readFileSync(join(ontologyDir, f), 'utf-8'));
                 return {
@@ -94,11 +158,12 @@ export const handler: Handlers['GetOntology'] = async (req, { logger }) => {
             }
         });
 
-        // Return the first available ontology or default
-        let ontology = DEFAULT_ONTOLOGY;
-        if (files.length > 0) {
+        // Return the first available ontology or default (now prioritizes Supabase)
+        let ontology: Record<string, unknown> = DEFAULT_ONTOLOGY;
+        if (sortedFiles.length > 0) {
             try {
-                ontology = JSON.parse(readFileSync(join(ontologyDir, files[0]), 'utf-8'));
+                const rawOntology = JSON.parse(readFileSync(join(ontologyDir, sortedFiles[0]), 'utf-8'));
+                ontology = transformOntologyForFrontend(rawOntology);
             } catch {
                 // Use default
             }

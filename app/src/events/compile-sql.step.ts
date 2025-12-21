@@ -16,6 +16,11 @@ export const config: EventConfig = {
 export const handler: Handlers['CompileSQL'] = async (input, { emit, streams, logger }) => {
     const { chatId, traceId, intent, ontologyName, originalQuestion } = input as IntentExtractedEvent;
 
+    // Skip report_generation - handled by GenerateReport step
+    if (intent.type === 'report_generation') {
+        return;
+    }
+
     logger.info('Compiling SQL', { chatId, intentType: intent.type });
 
     // Update stream - compiling phase

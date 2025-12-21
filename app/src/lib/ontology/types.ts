@@ -129,7 +129,7 @@ export interface QuerySort {
  */
 export interface QueryIntent {
   /** Type of query */
-  type: 'metric_query' | 'object_query' | 'exploration' | 'clarification';
+  type: 'metric_query' | 'object_query' | 'exploration' | 'clarification' | 'report_generation';
   /** Objects involved in the query */
   objects: string[];
   /** Metrics to calculate (for metric_query) */
@@ -211,7 +211,7 @@ export const QuerySortSchema = z.object({
 });
 
 export const QueryIntentSchema = z.object({
-  type: z.enum(['metric_query', 'object_query', 'exploration', 'clarification']),
+  type: z.enum(['metric_query', 'object_query', 'exploration', 'clarification', 'report_generation']),
   objects: z.array(z.string()),
   metrics: z.array(z.string()).optional(),
   attributes: z.array(z.string()).optional(),
