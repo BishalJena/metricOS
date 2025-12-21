@@ -1,18 +1,6 @@
 'use client';
 
-import React from 'react';
-import dynamic from 'next/dynamic';
-
-// Dynamically import PDF components to avoid SSR issues
-const PDFDownloadLink = dynamic(
-    () => import('@react-pdf/renderer').then((mod) => mod.PDFDownloadLink),
-    { ssr: false, loading: () => <button className="px-4 py-2 bg-gray-200 rounded-lg text-sm">Loading...</button> }
-);
-
-const ReportPDF = dynamic(
-    () => import('./ReportPDF').then((mod) => mod.default),
-    { ssr: false }
-);
+import React, { useState, useEffect } from 'react';
 
 // Icons
 const Icons = {
@@ -52,6 +40,60 @@ export interface ReportData {
 
 interface ReportCardProps {
     data: ReportData;
+}
+
+// Separate PDF Button component that only renders on client
+function PDFButton({ data }: { data: ReportData }) {
+    const [PDFComponents, setPDFComponents] = useState<{
+        PDFDownloadLink: React.ComponentType<{ document: React.ReactElement; fileName: string; children: (props: { loading: boolean }) => React.ReactNode }>;
+        ReportPDF: React.ComponentType<{ data: ReportData }>;
+    } | null>(null);
+
+    useEffect(() => {
+        // Only import on client side
+        Promise.all([
+            import('@react-pdf/renderer'),
+            import('./ReportPDF')
+        ]).then(([pdfRenderer, reportPDF]) => {
+            setPDFComponents({
+                PDFDownloadLink: pdfRenderer.PDFDownloadLink as React.ComponentType<{ document: React.ReactElement; fileName: string; children: (props: { loading: boolean }) => React.ReactNode }>,
+                ReportPDF: reportPDF.default
+            });
+        }).catch(err => {
+            console.error('Failed to load PDF components:', err);
+        });
+    }, []);
+
+    if (!PDFComponents) {
+        return (
+            <button
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gray-200 text-gray-500 font-medium rounded-lg"
+                disabled
+            >
+                <Icons.Download />
+                Loading PDF...
+            </button>
+        );
+    }
+
+    const { PDFDownloadLink, ReportPDF } = PDFComponents;
+
+    return (
+        <PDFDownloadLink
+            document={<ReportPDF data={data} />}
+            fileName={`MetricOS_Report_${new Date().toISOString().split('T')[0]}.pdf`}
+        >
+            {({ loading }) => (
+                <button
+                    className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[#FFA4A4] hover:bg-[#ff9090] text-gray-900 font-medium rounded-lg transition-colors shadow-sm"
+                    disabled={loading}
+                >
+                    <Icons.Download />
+                    {loading ? 'Preparing PDF...' : 'Download PDF Report'}
+                </button>
+            )}
+        </PDFDownloadLink>
+    );
 }
 
 export default function ReportCard({ data }: ReportCardProps) {
@@ -127,21 +169,9 @@ export default function ReportCard({ data }: ReportCardProps) {
 
             {/* Download Button */}
             <div className="px-6 py-4 bg-gray-50">
-                <PDFDownloadLink
-                    document={<ReportPDF data={data} />}
-                    fileName={`MetricOS_Report_${new Date().toISOString().split('T')[0]}.pdf`}
-                >
-                    {({ loading }) => (
-                        <button
-                            className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-[#FFA4A4] hover:bg-[#ff9090] text-gray-900 font-medium rounded-lg transition-colors shadow-sm"
-                            disabled={loading}
-                        >
-                            <Icons.Download />
-                            {loading ? 'Preparing PDF...' : 'Download PDF Report'}
-                        </button>
-                    )}
-                </PDFDownloadLink>
+                <PDFButton data={data} />
             </div>
         </div>
     );
 }
+

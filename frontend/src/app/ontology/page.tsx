@@ -321,13 +321,39 @@ export default function OntologyPage() {
                                         />
                                     </div>
                                 </div>
-                                <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-gray-400">
-                                    <div className="w-16 h-16 bg-gray-50 rounded-xl flex items-center justify-center mb-4 text-gray-300">
-                                        <Icons.Table />
+                                {nodes.length > 0 && nodes[0].id !== 'placeholder' ? (
+                                    <div className="flex-1 overflow-y-auto p-2">
+                                        {nodes.map(node => (
+                                            <div
+                                                key={node.id}
+                                                onClick={() => setSelectedNodeId(node.id)}
+                                                className={`
+                                                    p-3 rounded-lg cursor-pointer mb-2 transition-all
+                                                    ${selectedNodeId === node.id
+                                                        ? 'bg-[#10b981]/10 border border-[#10b981]'
+                                                        : 'bg-gray-50 hover:bg-gray-100 border border-transparent'}
+                                                `}
+                                            >
+                                                <div className="flex items-center gap-2">
+                                                    <div className={`w-2 h-2 rounded-full ${node.type === 'hub' ? 'bg-[#10b981]' : 'bg-[#6366f1]'}`} />
+                                                    <span className="font-medium text-gray-900 text-sm">{node.label}</span>
+                                                </div>
+                                                <div className="flex items-center gap-3 mt-1 ml-4 text-xs text-gray-500">
+                                                    <span>{node.attributes?.length || 0} attrs</span>
+                                                    <span>{node.metrics?.length || 0} metrics</span>
+                                                </div>
+                                            </div>
+                                        ))}
                                     </div>
-                                    <h3 className="font-medium text-gray-900 mb-1">No synced tables</h3>
-                                    <p className="text-xs">Sync tables from your connector to see them here</p>
-                                </div>
+                                ) : (
+                                    <div className="flex-1 flex flex-col items-center justify-center text-center p-8 text-gray-400">
+                                        <div className="w-16 h-16 bg-gray-50 rounded-xl flex items-center justify-center mb-4 text-gray-300">
+                                            <Icons.Table />
+                                        </div>
+                                        <h3 className="font-medium text-gray-900 mb-1">No synced tables</h3>
+                                        <p className="text-xs">Connect a database from the Connectors page</p>
+                                    </div>
+                                )}
                             </div>
                         ) : (
                             <button

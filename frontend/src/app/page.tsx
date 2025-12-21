@@ -68,14 +68,21 @@ function mapStreamToSteps(update: StreamUpdate): ExecutionStep[] {
   const steps: ExecutionStep[] = [];
   const status = update.status;
 
-  // Understanding step (always show first)
+  // Understanding step (always show first) - show meaningful content
   const understandingComplete = ['compiling', 'querying', 'summarizing', 'complete'].includes(status);
+  let understandingContent = 'Analyzing your question...';
+  if (understandingComplete) {
+    // Show more descriptive content when complete
+    understandingContent = update.statusMessage && update.statusMessage !== 'Done'
+      ? update.statusMessage
+      : 'Extracted intent and identified relevant tables';
+  }
   steps.push({
     id: 's0',
     type: 'analysis',
     title: 'Understanding',
     status: status === 'understanding' || status === 'received' ? 'running' : understandingComplete ? 'complete' : 'pending',
-    content: update.statusMessage || 'Analyzing your question...'
+    content: understandingContent
   });
 
   // SQL step (show when SQL is available or compiling)
@@ -86,19 +93,29 @@ function mapStreamToSteps(update: StreamUpdate): ExecutionStep[] {
       type: 'sql',
       title: 'SQL Query',
       status: status === 'compiling' ? 'running' : sqlComplete ? 'complete' : 'pending',
-      content: update.sql || 'Generating SQL...'
+      content: update.sql || 'Generating SQL from ontology...'
     });
   }
 
-  // Data step (show when data is available or querying)
+  // Data step (show when data is available or querying) - show row count
   if (update.dataJson || ['querying', 'summarizing', 'complete'].includes(status)) {
     const dataComplete = ['summarizing', 'complete'].includes(status);
+    let dataOutput = 'Executing query against database...';
+    if (update.dataJson) {
+      try {
+        const parsed = JSON.parse(update.dataJson);
+        const rowCount = Array.isArray(parsed) ? parsed.length : 0;
+        dataOutput = `Retrieved ${rowCount} row${rowCount !== 1 ? 's' : ''}\n\n${update.dataJson}`;
+      } catch {
+        dataOutput = update.dataJson;
+      }
+    }
     steps.push({
       id: 's2',
       type: 'data',
       title: 'Query Results',
       status: status === 'querying' ? 'running' : dataComplete ? 'complete' : 'pending',
-      output: update.dataJson || 'Running query...'
+      output: dataOutput
     });
   }
 
@@ -109,7 +126,7 @@ function mapStreamToSteps(update: StreamUpdate): ExecutionStep[] {
       type: 'analysis',
       title: 'Analysis',
       status: status === 'summarizing' ? 'running' : status === 'complete' ? 'complete' : 'pending',
-      content: update.message || 'Generating summary...'
+      content: update.message || 'Analyzing results and generating insights...'
     });
   }
 
@@ -148,7 +165,7 @@ function buildStepsFromMessage(msg: { sqlQuery?: string; dataJson?: string; char
     type: 'analysis',
     title: 'Understanding',
     status: 'complete',
-    content: 'Query completed'
+    content: 'Extracted intent and identified relevant tables'
   });
 
   // SQL step
@@ -162,14 +179,20 @@ function buildStepsFromMessage(msg: { sqlQuery?: string; dataJson?: string; char
     });
   }
 
-  // Data step
+  // Data step - show row count
   if (msg.dataJson) {
+    let rowCount = 0;
+    try {
+      const parsed = JSON.parse(msg.dataJson);
+      rowCount = Array.isArray(parsed) ? parsed.length : 0;
+    } catch { /* ignore */ }
+
     steps.push({
       id: 'h2',
       type: 'data',
       title: 'Query Results',
       status: 'complete',
-      output: msg.dataJson
+      output: `Retrieved ${rowCount} row${rowCount !== 1 ? 's' : ''}\n\n${msg.dataJson}`
     });
   }
 

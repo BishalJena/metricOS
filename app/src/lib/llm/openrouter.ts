@@ -153,13 +153,14 @@ ${ontologyContext}
 
 ## Instructions
 
-1. **IMPORTANT: Use conversation history for context.** If the user refers to previous results (e.g., "show me a visualization", "chart that", "break it down by month"), look at the previous messages to understand what data they're referring to.
-2. Identify which Objects (tables) the user is asking about
-3. Determine if they want metrics (aggregations) or raw data (object query)
-4. Extract any filters (date ranges, categories, etc.)
-5. Detect grouping requirements (by category, by month, etc.)
-6. Note any sorting or limit requirements
-7. For vague follow-up questions (like "visualize that"), infer the intent from the previous query context
+1. **CRITICAL: Only extract filters EXPLICITLY mentioned by the user.** Do NOT invent or assume date ranges, time periods, or any other filters. If the user doesn't mention a date, do NOT add a date filter. If the user asks "best marketing campaign" without specifying a time, query ALL campaigns.
+2. **Use conversation history for context.** If the user refers to previous results (e.g., "show me a visualization", "chart that", "break it down by month"), look at the previous messages to understand what data they're referring to.
+3. Identify which Objects (tables) the user is asking about
+4. Determine if they want metrics (aggregations) or raw data (object query)
+5. Extract ONLY filters explicitly stated (date ranges, categories, etc.)
+6. Detect grouping requirements (by category, by month, etc.)
+7. Note any sorting or limit requirements
+8. For vague follow-up questions (like "visualize that"), infer the intent from the previous query context
 
 ## Context-Aware Examples
 
